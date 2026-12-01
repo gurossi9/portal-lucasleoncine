@@ -17,6 +17,8 @@ const config = {
   urlPublica: e("URL_PUBLICA", process.env.RENDER_EXTERNAL_URL || "http://localhost:3000").replace(/\/$/, ""),
   confiarProxy: bool("CONFIAR_PROXY"),
   ambiente: e("NODE_ENV", "development"),
+  // Preenche o painel com demandas fictícias quando o banco está vazio (apresentações). Nunca ligue em uso real.
+  dadosDemonstracao: bool("DADOS_DEMONSTRACAO"),
 
   pastas: {
     publico: path.join(RAIZ, "..", "public"),

@@ -18,3 +18,5 @@ services:
         value: "1"
       - key: MAPA_CONTATO
         value: gabinete
+      - key: DADOS_DEMONSTRACAO   # demandas fictícias quando o banco está vazio (o disco do plano gratuito é apagado ao reiniciar)
+        value: "1"

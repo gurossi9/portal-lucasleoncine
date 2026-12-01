@@ -246,7 +246,8 @@
       : "Guarde este número. Você também pode informá-lo ao gabinete pelo WhatsApp.";
     const s = $("#sucesso");
     s.hidden = false;
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    // rola até o cartão do protocolo (no celular, voltar ao topo deixava o cartão abaixo da dobra)
+    s.scrollIntoView({ behavior: "smooth", block: "start" });
     s.focus({ preventScroll: true });
     try { sessionStorage.setItem("ultimoProtocolo", protocolo); } catch (_) {}
   }
@@ -266,7 +267,8 @@
     $("#sucesso").hidden = true;
     form.hidden = false;
     atualizarProgresso();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    // rola até o cartão do protocolo (no celular, voltar ao topo deixava o cartão abaixo da dobra)
+    s.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   /* ---------------- Eventos ---------------- */

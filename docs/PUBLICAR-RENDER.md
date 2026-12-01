@@ -13,6 +13,7 @@
 ## Limites do plano gratuito
 - O site "dorme" depois de ~15 minutos sem acesso. O primeiro acesso depois disso demora cerca de 1 minuto: abra o site um pouco antes de apresentar.
 - Os dados (demandas, fotos e documentos) podem ser apagados quando o serviço reinicia ou é publicado de novo. Serve para demonstrar, não para uso real.
+- Com `DADOS_DEMONSTRACAO=1` (padrão do `render.yaml`), o painel começa com 18 demandas fictícias sempre que o banco estiver vazio. Para usar de verdade, mude para `0`.
 - WhatsApp e e-mail ficam desligados até o gabinete contratar um provedor (ver `server/env.example.txt`).
 
 ## Para uso real

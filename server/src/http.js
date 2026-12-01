@@ -102,15 +102,30 @@ function limitarTaxa(chave, maximo, janelaMs) {
   if (janelas.size > 10000) for (const [k, v] of janelas) if (!v.some((t) => agora - t < janelaMs)) janelas.delete(k);
 }
 
+/** Tentativas de login erradas por IP (memória): depois do limite, o painel fica bloqueado para esse IP por um tempo. */
+const falhasLogin = new Map();
+const LOGIN_MAX_FALHAS = 10, LOGIN_JANELA_MS = 15 * 60000;
+
 /** Autenticação HTTP Basic do painel do gabinete. Retorna o usuário ou null. */
 function autenticar(req, res) {
   const { usuario, senha } = config.painel;
   if (!senha) { json(res, 503, { erro: "Defina PAINEL_SENHA no arquivo .env para liberar o painel." }); return null; }
+  const ip = ipCliente(req), agora = Date.now();
+  const falhas = (falhasLogin.get(ip) || []).filter((t) => agora - t < LOGIN_JANELA_MS);
+  if (falhas.length >= LOGIN_MAX_FALHAS) {
+    // bloqueia até a senha certa: senão daria para continuar testando senhas durante o bloqueio
+    res.writeHead(429, { "Content-Type": "text/plain; charset=utf-8", "Retry-After": "900" });
+    res.end("Muitas tentativas de senha erradas. Aguarde 15 minutos e tente de novo.");
+    return null;
+  }
   const [tipo, cred] = (req.headers.authorization || "").split(" ");
   if (tipo === "Basic" && cred) {
     const [u, ...s] = Buffer.from(cred, "base64").toString("utf8").split(":");
     const igual = (a, b) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y); };
     if (igual(u, usuario) & igual(s.join(":"), senha)) return u;
+    // só conta quando houve tentativa de senha (o navegador sempre pede a página sem senha antes)
+    falhas.push(agora); falhasLogin.set(ip, falhas);
+    if (falhasLogin.size > 10000) for (const [k, v] of falhasLogin) if (!v.some((t) => agora - t < LOGIN_JANELA_MS)) falhasLogin.delete(k);
   }
   res.writeHead(401, { "WWW-Authenticate": 'Basic realm="Painel do Gabinete", charset="UTF-8"', "Content-Type": "text/plain; charset=utf-8" });
   res.end("Acesso restrito ao gabinete.");

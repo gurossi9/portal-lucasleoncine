@@ -154,6 +154,7 @@ if (require.main === module) {
     console.log(`Indicação: redação ${ia.ativa() ? `por IA (${config.ia.modelo})` : "padrão"} · mapa ${config.mapa.ativo ? "ligado" : "desligado"}`);
     if (!config.painel.senha) console.warn("ATENÇÃO: defina PAINEL_SENHA no .env para liberar o painel.");
   });
+  require("./demonstracao").popularSeVazio();
   fila.iniciar();
   fila.processar().catch(console.error);
   const encerrar = () => servidor.close(() => { db.close(); process.exit(0); });

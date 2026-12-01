@@ -295,7 +295,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .erro--geral { text-align: center; margin-top: 12px; }
 
 /* ---------- Sucesso ---------- */
-.sucesso { text-align: center; padding: 34px 20px 26px; }
+.sucesso { text-align: center; padding: 34px 20px 26px; scroll-margin-top: 16px; }
 .sucesso:focus { outline: none; }
 .sucesso h2, .privacidade h2 { font-family: var(--fonte-titulo); font-size: 24px; margin: 14px 0 6px; letter-spacing: -.01em; }
 .sucesso > p { color: var(--tinta-2); margin: 0 0 18px; }

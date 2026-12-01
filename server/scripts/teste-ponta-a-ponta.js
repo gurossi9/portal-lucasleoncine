@@ -175,6 +175,14 @@ const demandaBase = {
     assert.equal(pub.status, "Indicação protocolada"); assert.equal(pub.historico.length, 2); assert.equal(pub.nome, undefined);
     ok("consulta pública mostra situação e histórico, sem dados pessoais");
 
+    // 8. Login do painel: bloqueia depois de 10 senhas erradas, inclusive para a senha certa
+    const errada = "Basic " + Buffer.from("gabinete:chute").toString("base64");
+    let tentativas = 0, st = 401; // testes anteriores já podem ter usado uma tentativa errada
+    while (st === 401 && tentativas < 20) { st = (await fetch(`${base}/api/painel/resumo`, { headers: { Authorization: errada } })).status; tentativas++; }
+    assert.equal(st, 429); assert.ok(tentativas <= 11 && tentativas >= 9, `bloqueou na tentativa ${tentativas}`);
+    assert.equal((await fetch(`${base}/api/painel/resumo`, { headers: { Authorization: auth } })).status, 429);
+    ok("login do painel bloqueado depois de 10 senhas erradas");
+
     console.log("\nTODOS OS TESTES PASSARAM ✅");
     process.exitCode = 0;
   } catch (err) {

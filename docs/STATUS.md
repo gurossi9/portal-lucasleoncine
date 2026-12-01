@@ -1,7 +1,7 @@
 # Portal de Demandas — Status do projeto
 
 Gabinete do Vereador **Lucas Leoncine** — Câmara Municipal de Americana/SP
-Última atualização: 16/11/2026
+Última atualização: 01/12/2026
 
 ## Andamento
 
@@ -19,7 +19,14 @@ Gabinete do Vereador **Lucas Leoncine** — Câmara Municipal de Americana/SP
 | 10. Paleta oficial do Instagram | ✅ Concluída (13/11/2026) — `public/styles.css`, `painel/painel.css`, demonstração publicada |
 | 11. Indicação no padrão oficial + redação por IA (prompt do gabinete) + mapa e foto | ✅ Concluída (15/11/2026) |
 | 12. Limão mais escuro + fundos com textura | ✅ Concluída (16/11/2026) — `public/styles.css`, `painel/painel.css`, demonstração publicada |
-| Testes automáticos | ✅ `npm run teste` 31/31 · `npm run teste:ia` 7/7 |
+| Testes automáticos | ✅ `npm run teste` 32/32 · `npm run teste:ia` 7/7 |
+
+## Preparação para a apresentação (01/12/2026)
+- **Dados de exemplo no painel:** com `DADOS_DEMONSTRACAO=1` (já no `render.yaml`), o portal cria 18 demandas **fictícias** ao iniciar, se o banco estiver vazio (`server/src/demonstracao.js`). Bairros, categorias e situações variados, de 4 meses atrás até hoje, com histórico e número de Indicação. Como o disco do plano gratuito é apagado ao reiniciar, os exemplos voltam sozinhos. Nomes inventados; WhatsApp `19 9 0000-00NN` (não existem). Nenhuma mensagem é disparada. **Desligar (0) em uso real.**
+  - Para mostrar o "Acompanhar protocolo": `LL-2026-000005` com os 4 dígitos `0014` (Indicação protocolada) ou `LL-2026-000001` com `0010` (Atendida).
+- **Login do painel:** depois de 10 senhas erradas em 15 min, o IP fica bloqueado por 15 min (`server/src/http.js`). Antes, uma senha de 4 números podia ser descoberta testando todas.
+- **Tela de sucesso no celular:** depois de enviar, a página rola até o cartão do protocolo (antes voltava ao topo e o protocolo ficava fora da tela).
+- Teste automático: 32/32.
 
 ## Limão mais escuro e fundos novos (16/11/2026)
 - Pedido do usuário: "escureça mais um pouco esse verde limão e dá uma repaginada no fundo da página, pois estão muito simples".

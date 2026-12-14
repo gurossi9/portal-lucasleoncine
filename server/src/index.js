@@ -68,6 +68,7 @@ function iniciar() {
   require("./demonstracao").popularSeVazio();
   fila.iniciar();
   fila.processar().catch(console.error);
+  require("./integracoes/google-agenda").iniciarAgendador();
 }
 
 if (require.main === module) {
@@ -76,6 +77,7 @@ if (require.main === module) {
     console.log(`Portal de Demandas no ar em ${config.urlPublica} (porta ${config.porta})`);
     console.log(`WhatsApp: ${config.whatsapp.provedor} · E-mail: ${config.email.provedor} · Webhook gabinete: ${config.gabinete.webhookUrl ? "ativo" : "desligado"}`);
     console.log(`Indicação: redação ${ia.ativa() ? `por IA (${config.ia.modelo})` : "padrão"} · mapa ${config.mapa.ativo ? "ligado" : "desligado"}`);
+    console.log(`Google Agenda: ${require("./integracoes/google-agenda").ativo() ? "configurado" : "desligado (GOOGLE_CLIENT_ID)"}`);
   });
   const encerrar = () => servidor.close(() => { db.close(); process.exit(0); });
   process.on("SIGTERM", encerrar); process.on("SIGINT", encerrar);

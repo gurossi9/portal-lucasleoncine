@@ -87,6 +87,18 @@ const config = {
     prompt: path.resolve(RAIZ, e("IA_PROMPT", "templates/prompt-indicacao.md")),
   },
 
+  /** Google Agenda (OAuth 2.0, escopo só de eventos). Sem GOOGLE_CLIENT_ID, o botão "Conectar" fica desligado. */
+  google: {
+    clienteId: e("GOOGLE_CLIENT_ID"),
+    segredo: e("GOOGLE_CLIENT_SECRET"),
+    authUrl: e("GOOGLE_AUTH_URL", "https://accounts.google.com/o/oauth2/v2/auth"),
+    tokenUrl: e("GOOGLE_TOKEN_URL", "https://oauth2.googleapis.com/token"),
+    revokeUrl: e("GOOGLE_REVOKE_URL", "https://oauth2.googleapis.com/revoke"),
+    apiUrl: e("GOOGLE_AGENDA_API_URL", "https://www.googleapis.com/calendar/v3"),
+    escopo: "https://www.googleapis.com/auth/calendar.events",
+    sincronizarMin: num("GOOGLE_SINCRONIZAR_MIN", 15),
+  },
+
   whatsapp: {
     provedor: e("WHATSAPP_PROVEDOR", "desligado").toLowerCase(), // meta | zapi | evolution | desligado
     meta: {

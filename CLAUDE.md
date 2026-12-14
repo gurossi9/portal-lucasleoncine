@@ -32,7 +32,11 @@ Situação detalhada e histórico: `docs/STATUS.md`. Tudo em **português do Bra
    ao ficar pronto, com ajuste manual; IA em `ia/provedor.js` (`IA_PROVEDOR` anthropic|openai|simulado|desligado, sem IA
    sai `rascunhoModelo`); Word/PDF via `preencher_indicacao.py` (`remover_vazios`) e `templates/documento.docx`;
    modelos/textos por tipo em Dados do mandato (`dados/modelos/<tipo>.docx`, config `documentos_textos`).
-5. Agenda/Google. 6. Painel/resumo IA.
+5. ✅ Agenda (`compromissos.js`, `integracoes/google-agenda.js`, `painel/modulos/agenda-calendario.js`, migração 007):
+   calendário mês/semana/lista com prazos de demandas, arrastar, pedido → compromisso (`doPedido`); Google Agenda por
+   pessoa (OAuth `calendar.events`, refresh cifrado com `cifrar`, janela −30/+183 dias, `google_sinc_em` NULL = mudança
+   local pendente; URLs do Google configuráveis por env para teste com servidor falso em `testes/fase5.test.js`).
+6. Painel/resumo IA.
 7. Mapa/Lideranças. 8. Planner. 9. Na Câmara. 10. Emendas/Prestação de contas. 11. Assistente IA.
 12. Posts/stories. 13. Eleições (off), suporte, canal de mensagem.
 

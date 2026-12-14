@@ -21,6 +21,27 @@ Gabinete do Vereador **Lucas Leoncine** — Câmara Municipal de Americana/SP
 | 12. Limão mais escuro + fundos com textura | ✅ Concluída (16/11/2026) — `public/styles.css`, `painel/painel.css`, demonstração publicada |
 | Testes automáticos | ✅ `npm run teste` 32/32 · `npm run teste:ia` 7/7 |
 
+## Plataforma do gabinete — Fase 5: agenda com Google Agenda (14/12/2026, branch `plataforma-gestao`, ainda NÃO está no main)
+- **Calendário** (`#/agenda`): agenda do vereador e da equipe juntas, visões **mês, semana e lista** (no celular abre em
+  lista), legenda Vereador / Equipe / Prazo / Planner (o Planner entra na fase 8). Filtros por pessoa ("Agenda do
+  vereador" ou alguém da equipe) e com/sem prazos. Os **prazos das demandas em aberto** aparecem no dia do prazo.
+- **Arrastar para mudar a data** (mês e semana): compromisso mantém o horário; arrastar um prazo muda o prazo da demanda.
+  Clicar num dia cria compromisso; clicar num compromisso abre para editar ou cancelar. Migração 007.
+- **Compromisso**: título, agenda de (vereador/equipe), responsável (recebe aviso no sino), dia inteiro ou horário,
+  local, demanda ligada (fica no histórico da demanda) e anotações. Cancelar não apaga a linha (para sair do Google).
+- **Pedidos de agenda** viraram a aba "Pedidos" (`#/agenda/pedidos`), com o botão **Criar compromisso** (o pedido passa a
+  Agendado e fica ligado ao compromisso). Na ficha da demanda, **Agendar visita** funciona.
+- **Google Agenda** (cada pessoa conecta a sua): OAuth com escopo **só de eventos**, refresh token **cifrado** no banco,
+  janela de **30 dias para trás até 6 meses à frente**, sincronização nos dois sentidos (ao mexer no portal, a cada 15 min
+  e no botão "Sincronizar agora"), **Desconectar** revoga o acesso e mantém os compromissos. Sem as variáveis
+  `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, o cartão explica que falta configurar e o resto funciona normalmente.
+- **Busca global** encontra compromissos. Tudo auditado.
+- Testes: `npm run teste` todos ✅ e `npm run teste:unidade` 54/54 (+ 9 da agenda, com um Google falso: estado do OAuth,
+  escopo, token cifrado, envio/recebimento/edição/cancelamento, troca de responsável, desconectar, janela).
+- Pendente: criar o cliente OAuth no Google Cloud (gratuito) e cadastrar `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` no
+  Render, com a URI de retorno `<URL_PUBLICA>/api/painel/agenda/google/retorno`. Enquanto o app estiver "em teste" no
+  Google, só os e-mails cadastrados como testadores conseguem conectar.
+
 ## Plataforma do gabinete — Fase 4: documentos com IA (14/12/2026, branch `plataforma-gestao`, ainda NÃO está no main)
 - **Documentos** (`#/documentos`): Indicação, Requerimento, Moção, Projeto de Lei e Ofício. Lista com contadores por
   status, filtros (tipo, status, ano, busca) e editor por seções da estrutura regimental (ementa, vocativo,

@@ -75,6 +75,18 @@ const DOCUMENTOS = [
   ["mocao", "Aplauso aos voluntários do mutirão de limpeza da praça do bairro", "protocolado", [], 15],
 ];
 
+// [título, local, dias a partir de hoje, hora início, hora fim, tipo, pessoa da equipe, índice da demanda]
+const COMPROMISSOS = [
+  ["Sessão ordinária da Câmara", "Plenário Dr. Antônio A. Lobo", 1, "18:00", "21:00", "vereador", 0],
+  ["Reunião com a Secretaria de Obras", "Paço Municipal", 2, "10:00", "11:00", "vereador", 0],
+  ["Visita: poste apagado", "Rua das Paineiras, 250 — Praia Azul", 3, "09:30", "10:30", "equipe", 0, 0],
+  ["Atendimento no gabinete", "Gabinete — Câmara Municipal", 0, "14:00", "17:00", "equipe", 1],
+  ["Reunião de equipe (planejamento da semana)", "Gabinete", -3, "08:30", "09:30", "equipe", 0],
+  ["Audiência pública: plano de mobilidade", "Câmara Municipal", 8, "19:00", "21:00", "vereador", 0],
+  ["Feira de saúde no Jardim São Paulo", "Praça do bairro", 12, null, null, "vereador", 0],
+  ["Retorno às secretarias (cobranças)", "Gabinete", 5, "15:00", "16:00", "equipe", 2],
+];
+
 function popularSeVazio() {
   if (!modoDemonstracao()) return 0;
   if (db.prepare("SELECT COUNT(*) n FROM demandas").get().n > 0) return 0;
@@ -149,6 +161,23 @@ function popularSeVazio() {
       numero ? iso(agora - (diasAtras - 1) * DIA) : null, status === "protocolado" ? iso(agora - (diasAtras - 2) * DIA).slice(0, 10) : null, criado, criado);
     for (const d of ligadas) db.prepare("INSERT INTO documento_demandas (documento_id, demanda_id) VALUES (?, ?)").run(r.lastInsertRowid, d.id);
   });
+  // Compromissos de exemplo (agenda do vereador e da equipe), perto de hoje
+  const titular = db.prepare("SELECT id FROM usuarios WHERE perfil = 'titular' ORDER BY id LIMIT 1").get()?.id ?? null;
+  const equipe = db.prepare("SELECT id FROM usuarios WHERE perfil <> 'titular' AND ativo = 1 ORDER BY id").all().map((u) => u.id);
+  const insComp = db.prepare(`INSERT INTO compromissos (titulo, local, inicio, fim, dia_inteiro, tipo, responsavel_id, demanda_id, origem, demo, criado_em)
+    VALUES (?,?,?,?,?,?,?,?,?,1,?)`);
+  COMPROMISSOS.forEach(([titulo, local, dias, hIni, hFim, tipo, quem, idxDem]) => {
+    const dia = dataMais(dias);
+    const resp = tipo === "vereador" ? titular : equipe[quem % Math.max(1, equipe.length)] ?? titular;
+    insComp.run(titulo, local, hIni ? `${dia}T${hIni}` : dia, hFim ? `${dia}T${hFim}` : null, hIni ? 0 : 1, tipo, resp,
+      idxDem == null ? null : dem[idxDem]?.id ?? null, idxDem == null ? "painel" : "demanda", iso(agora - 2 * DIA));
+  });
+  for (const p of db.prepare("SELECT * FROM pedidos_agenda WHERE demo = 1 AND situacao = 'agendado' AND data_agendada IS NOT NULL").all()) {
+    const r = insComp.run(`${{ reuniao: "Reunião", visita: "Visita", evento: "Evento" }[p.tipo] || "Compromisso"}: ${p.assunto}`.slice(0, 160),
+      [p.endereco, p.bairro].filter(Boolean).join(" — ") || "Gabinete", p.data_agendada, null, 0, "vereador", titular, null, "pedido", iso(agora - DIA));
+    db.prepare("UPDATE compromissos SET pedido_agenda_id = ?, municipe_id = ? WHERE id = ?").run(p.id, p.municipe_id, r.lastInsertRowid);
+    db.prepare("UPDATE pedidos_agenda SET compromisso_id = ? WHERE id = ?").run(r.lastInsertRowid, p.id);
+  }
   console.log(`[demonstração] ${EXEMPLOS.length} demandas e ${EXEMPLOS.length + PESSOAS.length} munícipes fictícios criados (DADOS_DEMONSTRACAO=1).`);
   return EXEMPLOS.length;
 }

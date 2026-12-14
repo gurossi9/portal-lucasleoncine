@@ -53,6 +53,16 @@ const BUSCADORES = [
           link: `#/documentos/${d.id}` }));
     },
   },
+  {
+    modulo: "agenda", titulo: "Agenda",
+    buscar(q) {
+      const t = `%${q}%`;
+      const { dataHumana } = require("./compromissos");
+      return db.prepare(`SELECT id, titulo, local, inicio, dia_inteiro FROM compromissos WHERE cancelado_em IS NULL
+        AND (titulo LIKE ? OR local LIKE ? OR descricao LIKE ?) ORDER BY ABS(julianday(substr(inicio,1,10)) - julianday('now')) LIMIT 5`).all(t, t, t)
+        .map((c) => ({ titulo: c.titulo, subtitulo: [dataHumana(c), c.local].filter(Boolean).join(" · "), selo: "Compromisso", link: `#/agenda/compromisso/${c.id}` }));
+    },
+  },
 ];
 
 function buscar(usuario, termo) {

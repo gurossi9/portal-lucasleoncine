@@ -176,6 +176,8 @@
     "documento.criar": "Criou documento", "documento.editar": "Editou documento", "documento.rascunho": "Pediu novo rascunho de documento",
     "documento.gerar": "Gerou Word/PDF de documento", "documento.excluir": "Excluiu documento",
     "mandato.documentos": "Editou textos de modelo de documento", "mandato.modelo_documento": "Trocou modelo Word de documento",
+    "compromisso.criar": "Marcou compromisso", "compromisso.editar": "Alterou compromisso", "compromisso.cancelar": "Cancelou compromisso",
+    "compromisso.do_pedido": "Transformou pedido de agenda em compromisso", "google.conectar": "Conectou o Google Agenda", "google.desconectar": "Desconectou o Google Agenda",
   };
 
   function resumo(l) {

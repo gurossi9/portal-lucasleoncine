@@ -395,7 +395,7 @@
           </section>
           <section class="cartao"><header class="cartao__topo"><h2>Ações rápidas</h2></header>
             <div class="pilha">
-              <button type="button" class="btn btn--sec" disabled title="Chega com a Agenda (fase 5)">Agendar visita <small>(em breve)</small></button>
+              ${Painel.pode("agenda", "criar") ? '<button type="button" class="btn btn--sec" id="f-visita">Agendar visita</button>' : ""}
               ${d.municipe && Painel.pode("demandas", "criar") ? '<button type="button" class="btn btn--sec" id="f-outra">Nova demanda deste munícipe</button>' : ""}
             </div></section>
           <section class="cartao"><header class="cartao__topo"><h2>Documentos vinculados</h2></header>
@@ -508,6 +508,10 @@
         destinatario: orgao ? `Ao(À) responsável pelo(a) ${orgao.nome}` : "" });
     }));
 
+    $("#f-visita")?.addEventListener("click", () => Painel.novoCompromisso({
+      titulo: `Visita: ${d.titulo || cat.categorias[d.categoria]?.nome || d.protocolo}`.slice(0, 160), local: `${d.logradouro} — ${d.bairro}`,
+      demanda_protocolo: d.protocolo, inicio: `${new Date(Date.now() + 864e5).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" })}T09:00`,
+      responsavel_id: d.responsavel_id }, () => { toast("Visita marcada na agenda", "ok"); recarregar(); }));
     $("#f-outra")?.addEventListener("click", () => novaDemanda({ municipe: { ...d.municipe, telefone_formatado: d.municipe.telefone_formatado } }));
     $("#f-pdf")?.addEventListener("click", () => window.print());
     $("#f-zap")?.addEventListener("click", seguro(() => avisarWhatsapp(d, cat, recarregar)));

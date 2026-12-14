@@ -1,5 +1,6 @@
-/* Módulo Agenda — fase 3: pedidos públicos de agenda (reunião, visita, evento).
-   O calendário com Google Agenda chega na fase 5. Rotas: #/agenda · #/agenda/pedidos/12 */
+/* Módulo Agenda — calendário do vereador e da equipe (mês, semana, lista; arrastar para mudar a data; prazos das
+   demandas; Google Agenda) e pedidos públicos de agenda.
+   Rotas: #/agenda · #/agenda/compromisso/7 · #/agenda/pedidos · #/agenda/pedidos/12 · #/agenda/google/conectado */
 (function () {
   "use strict";
   const { $, esc, fmt, dataBR, debounce } = Painel;
@@ -12,13 +13,22 @@
 
   function render(container, ctx) {
     if (ctx.params[0] === "pedidos" && /^\d+$/.test(ctx.params[1] || "")) return telaPedido(container, Number(ctx.params[1]));
-    return telaLista(container, ctx);
+    if (ctx.params[0] === "pedidos") return telaLista(container, ctx);
+    if (ctx.params[0] === "google") {
+      if (ctx.params[1] === "conectado") setTimeout(() => toast("Google Agenda conectado e sincronizado", "ok"), 300);
+      else if (ctx.params[1] === "erro") setTimeout(() => toast(decodeURIComponent(ctx.params.slice(2).join("/")) || "Não foi possível conectar"), 300);
+      history.replaceState(null, "", "#/agenda");
+    }
+    return Painel.agendaCalendario(container, ctx, ctx.params[0] === "compromisso" ? Number(ctx.params[1]) : null);
   }
+  const abas = (atual, novos) => `<nav class="abas" aria-label="Agenda"><a href="#/agenda" ${atual === "cal" ? 'aria-current="page"' : ""}>Calendário</a>
+    <a href="#/agenda/pedidos" ${atual === "ped" ? 'aria-current="page"' : ""}>Pedidos de agenda${novos ? ` <span class="selo selo--e-recebido">${novos}</span>` : ""}</a></nav>`;
+  Painel.agendaAbas = abas;
 
   function telaLista(container, ctx) {
     const est = { pagina: 1, vivo: true };
-    container.innerHTML = `<h1 class="titulo-pagina">${esc(ctx.nome)}</h1>
-      <p class="aviso">O calendário da equipe e a ligação com o Google Agenda chegam na próxima etapa. Aqui ficam os <strong>pedidos de agenda</strong> feitos pelos cidadãos na página pública.</p>
+    container.innerHTML = `<h1 class="titulo-pagina">${esc(ctx.nome)}</h1>${abas("ped")}
+      <p class="dica">Pedidos feitos pelos cidadãos na página pública. Um pedido aceito vira compromisso no calendário (e no Google Agenda de quem estiver conectado).</p>
       <section class="kpis kpis--4" id="a-cont"></section>
       <section class="filtros" aria-label="Filtros de pedidos">
         <label class="filtros__busca">Buscar<input type="search" id="af-busca" placeholder="Número, nome, assunto, bairro, telefone…"></label>
@@ -63,9 +73,11 @@
       if (!vivo) return;
       const podeEditar = Painel.pode("agenda", "editar");
       document.title = `${p.protocolo} | Agenda`;
-      $("#topo-acoes").innerHTML = podeEditar && p.tem_whatsapp ? '<button class="btn btn--verde" type="button" id="p-zap">Responder pelo WhatsApp</button>' : "";
+      $("#topo-acoes").innerHTML = (podeEditar && !p.compromisso_id ? '<button class="btn" type="button" id="p-comp">Criar compromisso</button> ' : "")
+        + (p.compromisso_id ? `<a class="btn btn--sec" href="#/agenda/compromisso/${p.compromisso_id}">Ver na agenda</a> ` : "")
+        + (podeEditar && p.tem_whatsapp ? '<button class="btn btn--verde" type="button" id="p-zap">Responder pelo WhatsApp</button>' : "");
       const dis = podeEditar ? "" : "disabled";
-      container.innerHTML = `<nav class="migalhas"><a href="#/agenda">Agenda</a> › <span>${esc(p.protocolo)}</span></nav>
+      container.innerHTML = `<nav class="migalhas"><a href="#/agenda">Agenda</a> › <a href="#/agenda/pedidos">Pedidos</a> › <span>${esc(p.protocolo)}</span></nav>
         <p class="protocolo protocolo--grande">${esc(p.protocolo)}</p>
         <h1 class="titulo-pagina">${esc(p.assunto)}</h1>
         <p class="ficha__selos">${selo(p)} <span class="selo">${esc(p.tipo_nome)}</span> ${p.demo ? '<span class="selo selo--demo">Dado de exemplo</span>' : ""}<small class="dica">Recebido em ${dataBR(p.criado_em, true)}</small></p>
@@ -88,7 +100,7 @@
                 <label class="span-2">Observação interna<textarea name="observacao" rows="2" maxlength="1000" ${dis}>${esc(p.observacao || "")}</textarea></label>
                 ${podeEditar ? '<div class="linha-botoes span-2"><button class="btn" type="submit">Salvar</button></div>' : ""}
               </form>
-              <p class="dica">Na próxima etapa (Agenda), um pedido agendado vira compromisso no calendário e no Google Agenda.</p></section>
+              <p class="dica">${p.compromisso_id ? "Este pedido já está no calendário." : "Use \"Criar compromisso\" para colocar no calendário: o pedido passa a Agendado."}</p></section>
           </div>
           <aside class="ficha__lado">
             <section class="cartao"><header class="cartao__topo"><h2>Quem pediu</h2>${p.municipe_id && Painel.pode("municipes") ? `<a class="dica" href="#/municipes/${p.municipe_id}">abrir ficha</a>` : ""}</header>
@@ -102,6 +114,18 @@
         try { await post(`${URL_P}/${id}`, f, "PATCH"); toast("Pedido atualizado", "ok"); carregar(); } catch (err) { toast(err.message); }
       });
       $("#p-zap")?.addEventListener("click", () => responder(p));
+      $("#p-comp")?.addEventListener("click", async () => {
+        const r = await Painel.dialogo({
+          titulo: "Criar compromisso a partir do pedido",
+          html: `<div class="form"><label>Data e hora<input type="datetime-local" name="inicio" required value="${esc(p.data_agendada || (p.data_preferida ? p.data_preferida + "T" + ({ manha: "09", tarde: "14", noite: "19" }[p.periodo] || "10") + ":00" : ""))}"></label>
+            <label>Agenda de<select name="tipo"><option value="vereador">Vereador</option><option value="equipe">Equipe</option></select></label>
+            <p class="dica">O pedido passa para "Agendado". Depois, use "Responder pelo WhatsApp" para avisar ${esc(p.nome.split(" ")[0])}.</p></div>`,
+          botoes: [{ valor: "cancelar", texto: "Cancelar", classe: "btn--sec", submit: false }, { valor: "ok", texto: "Criar compromisso" }],
+        });
+        if (r.valor !== "ok" || !r.form.elements.inicio.value) return;
+        try { const c = await post(`${URL_P}/${id}/compromisso`, { inicio: r.form.elements.inicio.value, tipo: r.form.elements.tipo.value }); toast("Compromisso criado", "ok"); location.hash = `#/agenda/compromisso/${c.id}`; }
+        catch (err) { toast(err.message); }
+      });
     };
     carregar().catch((e) => { container.innerHTML = `<section class="cartao vazio-grande"><h1>Pedido não encontrado</h1><p>${esc(e.message)}</p><a class="btn btn--sec" href="#/agenda">Voltar</a></section>`; });
     return () => { vivo = false; };

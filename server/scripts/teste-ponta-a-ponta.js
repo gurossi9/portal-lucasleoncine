@@ -72,7 +72,7 @@ const demandaBase = {
   });
 
   const env = {
-    ...process.env, ARQUIVO_ENV: "/nao-existe", PORTA: String(PORTA), URL_PUBLICA: base, PASTA_DADOS: pasta,
+    ...process.env, ARQUIVO_ENV: "/nao-existe", CAMARA_FONTE: "manual", PORTA: String(PORTA), URL_PUBLICA: base, PASTA_DADOS: pasta,
     PAINEL_SENHA: "senha-teste", LIMITE_ENVIOS_POR_IP: "50",
     GABINETE_WEBHOOK_URL: `http://127.0.0.1:${gabinete.address().port}/receber`, GABINETE_WEBHOOK_SEGREDO: SEGREDO,
     WHATSAPP_PROVEDOR: "evolution", EVOLUTION_URL: `http://127.0.0.1:${whatsapp.address().port}`, EVOLUTION_INSTANCIA: "gabinete", EVOLUTION_API_KEY: "chave",

@@ -50,7 +50,12 @@ Situação detalhada e histórico: `docs/STATUS.md`. Tudo em **português do Bra
    `sincronizar` recalcula `planner_vinculos`/`planner_datas` a cada gravação; datas entram em `compromissos.eventos` (categoria planner);
    edição com `versao` (409); checklist → demanda via `Painel.novaDemanda({aoCriar})` + `POST …/blocos/:bloco/demanda`;
    `anonimizarMunicipe` chamado por `municipes.anonimizar`.
-9. Na Câmara. 10. Emendas/Prestação de contas. 11. Assistente IA.
+9. ✅ Na Câmara (migração 010; `camara/camara.js`, `camara/fonte-siscam.js`, `rotas/camara.js`; front `modulos/camara.js`):
+   fonte = SISCAM da Câmara de Americana (americana.siscam.com.br, vereador 3691; sem API: CSV oficial de "pesquisa por autor"
+   `Documentos/Exportar?tipo=2&id=74…` + HTML do perfil e das sessões). Interface FonteDadosCamara; `CAMARA_FONTE=manual` = só CSV.
+   Importação diária (`iniciarAgendador`) + `POST /api/painel/camara/atualizar` (202, segundo plano); `categoria(texto)` mapeia a
+   situação; mudanças → `proposicoes_camara_historico` + avisos + feed. Testes com SISCAM falso (`CAMARA_SISCAM_URL`);
+   o `npm run teste` usa `CAMARA_FONTE=manual` (não acessa a internet). 10. Emendas/Prestação de contas. 11. Assistente IA.
 12. Posts/stories. 13. Eleições (off), suporte, canal de mensagem.
 
 ## Arquitetura (servidor `server/src/`)

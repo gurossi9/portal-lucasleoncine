@@ -128,11 +128,15 @@
 
       const camara = $("#ini-camara");
       if (d.na_camara == null) camara.hidden = true;
-      else $("#ini-camara-corpo").innerHTML = (d.na_camara.length ? `<ul class="mini-lista">${d.na_camara.map((p) => `<li>
-          <a href="#/documentos/${p.id}"><strong>${esc(p.tipo)}${p.numero ? " nº " + esc(p.numero) : ""}</strong>${p.numero_camara ? ` <small>(Câmara: ${esc(p.numero_camara)})</small>` : ""}</a>
-          <span class="selo">${esc(p.situacao)}</span><br><small>${esc(p.assunto || "")}</small></li>`).join("")}</ul>`
-        : '<p class="vazio">Nenhuma proposição pronta ou protocolada ainda.</p>') +
-        '<p class="dica">A situação de cada proposição na Câmara (tramitação, votação) chega com o módulo Na Câmara.</p>';
+      else {
+        const nc = d.na_camara;
+        $("#ini-camara-corpo").innerHTML = (nc.itens.length ? `<ul class="mini-lista">${nc.itens.map((p) => `<li>
+            <a href="${esc(p.link)}"><strong>${esc(p.rotulo)}</strong></a>
+            <span class="selo selo--camara-${esc(p.situacao)}" ${p.situacao_texto ? `title="${esc(p.situacao_texto)}"` : ""}>${esc(p.situacao_nome)}</span><br><small>${esc(p.texto || "")}</small></li>`).join("")}</ul>`
+          : '<p class="vazio">Nenhuma proposição ainda.</p>') +
+          (nc.fonte === "camara" ? '<p><a class="link" href="#/camara">Ver todas na tela Na Câmara</a></p>'
+            : '<p class="dica">Proposições do gabinete. A situação oficial aparece quando os dados da Câmara forem importados (Na Câmara).</p>');
+      }
 
       const btn = $("#ini-atualizar");
       if (btn && !btn.dataset.ligado) { btn.dataset.ligado = "1"; btn.addEventListener("click", () => this.resumo(true)); }

@@ -69,6 +69,17 @@ const config = {
   },
 
   /** Mapa de localização na Indicação (padrão: satélite Esri; ver scripts/mapa_local.py). Desligue com MAPA_INDICACAO=0. */
+  // Fase 9: Na Câmara. A Câmara de Americana publica no SISCAM (SINO Informática); "manual" = só importação por CSV.
+  camara: {
+    fonte: e("CAMARA_FONTE", "siscam"),
+    siscamUrl: e("CAMARA_SISCAM_URL", "https://americana.siscam.com.br").replace(/\/+$/, ""),
+    vereadorId: e("CAMARA_VEREADOR_ID", "3691"),          // id do vereador no SISCAM (/Vereadores/Vereador/3691)
+    nomeParlamentar: e("CAMARA_NOME_PARLAMENTAR", "LUCAS LEONCINE"), // como aparece nas chamadas e autorias
+    anoInicial: num("CAMARA_ANO_INICIAL", 2025),             // início da legislatura atual
+    automatica: bool("CAMARA_IMPORTAR_AUTO", "1"),         // importação diária (também há o botão "Atualizar agora")
+    intervaloMs: Math.max(num("CAMARA_INTERVALO_MS", 700), 0), // pausa entre páginas, para não sobrecarregar o site da Câmara
+  },
+
   mapa: {
     ativo: bool("MAPA_INDICACAO", "1"),
     tiles: e("MAPA_TILES_URL"), // vazio = padrão do script (satélite)

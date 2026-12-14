@@ -21,6 +21,38 @@ Gabinete do Vereador **Lucas Leoncine** — Câmara Municipal de Americana/SP
 | 12. Limão mais escuro + fundos com textura | ✅ Concluída (16/11/2026) — `public/styles.css`, `painel/painel.css`, demonstração publicada |
 | Testes automáticos | ✅ `npm run teste` 32/32 · `npm run teste:ia` 7/7 |
 
+## Plataforma do gabinete — Fase 9: Na Câmara (14/12/2026, branch `plataforma-gestao`, ainda NÃO está no main)
+
+**Investigação da fonte**: a Câmara de Americana **não usa o SAPL**; usa o **SISCAM** (SINO Informática), em
+https://americana.siscam.com.br (o antigo consulta.siscam.com.br/camaraamericana redireciona para lá). Não há API, mas há:
+exportação **CSV oficial** da pesquisa de documentos por autor (tipo, número, ano, data, ementa, autoria, situação, protocolo;
+já separa autoria de "apoio"), página pública do vereador (partido, legislatura, votos, comissões, Mesa) e a página de cada
+sessão com a chamada ("Presentes"/"Ausentes"). O vereador é o id 3691.
+
+**Feito**
+- Migração `010_na_camara.js`: `proposicoes_camara`, `proposicoes_camara_historico` (cada mudança de situação),
+  `presencas_camara`, `camara_importacoes`. Nada existente muda.
+- Adaptador `FonteDadosCamara` (`server/src/camara/fonte-siscam.js`: perfil, proposições, ids dos documentos, sessões, presença);
+  trocar de sistema = outra fonte com a mesma interface. `CAMARA_FONTE=manual` desliga e deixa só o CSV.
+- Importação (`server/src/camara/camara.js`): automática 1×/dia (e ao ligar o serviço, se a última tiver mais de 20 h — o Render
+  gratuito dorme e apaga o disco) + botão **Atualizar agora** (roda em segundo plano; a tela acompanha). 1ª vez: desde
+  `CAMARA_ANO_INICIAL` (2025); depois, ano atual e anterior. Pausa de 0,7 s entre páginas; chamada já lida não é baixada de novo.
+  Teste real em 14/12/2026: 1.684 proposições de 2026, todas com link para a página na Câmara, 49 sessões com chamada (~2,5 min).
+- Situação oficial → categoria (protocolado, em tramitação, em pauta, aprovado, encaminhado ao Executivo, rejeitado, arquivado,
+  retirado), sempre com o texto oficial junto. Mudança vira histórico, aviso no sino (quem vê o módulo) e item no feed do Painel.
+- **Importação por CSV** (o próprio CSV exportado do site da Câmara, ou Data;Sessão;Presente para presenças).
+- Tela **Na Câmara** (`painel/modulos/camara.js`): indicadores do ano (proposições, aprovadas, % de presença, em tramitação),
+  perfil oficial (partido, legislatura, Mesa, comissões vigentes), lista filtrável (busca por número ou ementa, tipo, situação,
+  autoria/coautoria) com "Ver na Câmara", aba de presença, exportar CSV (auditado).
+- Painel: card "Na Câmara" com a situação oficial (primeiro o que mudou, depois projetos/moções/requerimentos); saudação usa
+  partido e legislatura oficiais se o gabinete não preencheu. Proposição ligada ao documento do gabinete pelo "Número na Câmara".
+- Testes: `testes/fase9.test.js` (5 testes, SISCAM falso com o mesmo HTML/CSV). Unidade 79/79; `npm run teste` ok.
+
+**Pendente / observações**
+- "Em pauta" só aparece se o texto da situação disser; a pauta das sessões futuras não é cruzada.
+- Se o SISCAM mudar o layout, a importação avisa na tela e o CSV continua funcionando.
+- Votações nominais (como o vereador votou) estão nas páginas de sessão, mas não foram importadas.
+
 ## Plataforma do gabinete — Fase 8: Planner (14/12/2026, branch `plataforma-gestao`, ainda NÃO está no main)
 
 **Feito**

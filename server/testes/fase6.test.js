@@ -62,8 +62,8 @@ test("indicadores e contadores do dia", () => {
   assert.equal(d.indicadores.compromissos_hoje, 2, "cancelado não conta");
   assert.equal(d.indicadores.proximo_compromisso?.hora, "23:59");
   assert.deepEqual(d.contadores, { atrasadas: 2, aguardando: 1, vencem_hoje: 1, compromissos_hoje: 2 });
-  assert.equal(d.na_camara[0].tipo, "Requerimento");
-  assert.equal(d.na_camara[0].numero, "7/2026");
+  assert.equal(d.na_camara.fonte, "documentos", "sem dados da Câmara importados, mostra as proposições do gabinete");
+  assert.match(d.na_camara.itens[0].rotulo, /^Requerimento nº 7\/2026/);
 });
 
 test("casos prioritários: atrasadas primeiro (mais antiga antes), com dias de atraso", () => {

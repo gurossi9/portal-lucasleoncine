@@ -111,18 +111,28 @@ function feed(usuario, limite = 15) {
       itens.push({ em: c.criado_em, tipo: "compromisso", titulo: "Compromisso marcado", texto: `${c.titulo} · ${quando}`, link: `#/agenda/compromisso/${c.id}` });
     }
   }
+  if (pode(usuario, "camara", "ver")) itens.push(...require("./camara/camara").feed(limite));
   return itens.sort((a, b) => (a.em < b.em ? 1 : -1)).slice(0, limite);
 }
 
-/** Card "Na Câmara": por enquanto, as últimas proposições do próprio gabinete (a situação na Câmara chega na fase 9). */
+/**
+ * Card "Na Câmara": proposições com a situação oficial importada da Câmara (fase 9).
+ * Sem importação ainda, mostra as proposições prontas/protocoladas do próprio gabinete.
+ */
 function naCamara(usuario) {
-  if (!pode(usuario, "documentos", "ver")) return null;
+  if (pode(usuario, "camara", "ver")) {
+    const K = require("./camara/camara");
+    const itens = K.ultimas(5);
+    if (itens.length) return { fonte: "camara", itens: itens.map((p) => ({ rotulo: p.rotulo, texto: p.ementa, situacao: p.situacao, situacao_nome: p.situacao_nome,
+      situacao_texto: p.situacao_texto, link: "#/camara", url: p.url })) };
+  }
+  if (!pode(usuario, "documentos", "ver")) return pode(usuario, "camara", "ver") ? { fonte: "camara", itens: [] } : null;
   const { TIPOS, STATUS } = require("./documentos/documentos");
   const linhas = db.prepare(`SELECT id, tipo, numero, ano, assunto, status, numero_camara, protocolado_em FROM documentos
       WHERE tipo <> 'oficio' AND status IN ('pronto','protocolado')
       ORDER BY coalesce(protocolado_em, revisado_em, criado_em) DESC LIMIT 5`).all();
-  return linhas.map((d) => ({ id: d.id, tipo: TIPOS[d.tipo]?.nome || d.tipo, numero: d.numero ? `${d.numero}/${d.ano}` : null,
-    assunto: d.assunto, situacao: STATUS[d.status]?.nome || d.status, numero_camara: d.numero_camara || null }));
+  return { fonte: "documentos", itens: linhas.map((d) => ({ rotulo: `${TIPOS[d.tipo]?.nome || d.tipo}${d.numero ? ` nº ${d.numero}/${d.ano}` : ""}${d.numero_camara ? ` (Câmara: ${d.numero_camara})` : ""}`,
+    texto: d.assunto, situacao: d.status, situacao_nome: STATUS[d.status]?.nome || d.status, link: `#/documentos/${d.id}` })) };
 }
 
 function saudacao(usuario) {
@@ -132,7 +142,7 @@ function saudacao(usuario) {
     cumprimento: h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite",
     usuario: String(usuario?.nome || "").split(/\s+/).find((p) => p && !/^(vereador|vereadora|dr|dra|sr|sra)\.?$/i.test(p)) || "",
     vereador: config.vereador.nome, cargo: config.vereador.cargo, camara: config.vereador.camara,
-    partido: g.partido || null, legislatura: g.legislatura || null,
+    partido: g.partido || C.ler("camara_perfil", {})?.partido || null, legislatura: g.legislatura || C.ler("camara_perfil", {})?.legislatura?.replace(/\s*Legislatura$/i, "") || null,
   };
 }
 

@@ -64,12 +64,107 @@
       <div class="paginacao"><button type="button" id="pg-ant">‹ Anterior</button><span id="pg-info"></span><button type="button" id="pg-prox">Próxima ›</button></div>
     </section>`;
 
+  const HTML_INICIO = `
+    <header class="inicio-saudacao" id="ini-saudacao"><h1 class="titulo-pagina">Painel</h1></header>
+    <div class="grade inicio">
+      <section class="cartao cartao--largo resumo-dia" id="ini-resumo" aria-live="polite">
+        <header class="cartao__topo"><h2>Resumo do dia</h2>
+          <span class="resumo-dia__acoes"><small class="dica" id="ini-resumo-origem"></small>
+          <button type="button" class="btn btn--sec" id="ini-atualizar">Atualizar</button></span></header>
+        <div id="ini-resumo-corpo"><p class="dica">Preparando o resumo…</p></div>
+        <footer class="resumo-dia__contadores" id="ini-contadores"></footer>
+      </section>
+      <section class="kpis kpis--4 cartao--largo" id="ini-kpis" aria-label="Indicadores"></section>
+      <section class="cartao">
+        <header class="cartao__topo"><h2>Atividades recentes</h2></header>
+        <ul class="feed" id="ini-feed"><li class="dica">Carregando…</li></ul>
+      </section>
+      <section class="cartao" id="ini-camara">
+        <header class="cartao__topo"><h2>Na Câmara</h2></header>
+        <div id="ini-camara-corpo"><p class="dica">Carregando…</p></div>
+      </section>
+    </div>`;
+
+  /* ----------------------------- Início (fase 6) ----------------------------- */
+  const ICONE_FEED = { demanda: "＋", etapa: "→", resolvida: "✓", documento: "✎", proposicao: "⚑", pedido: "✉", compromisso: "◷" };
+  const quando = (iso) => {
+    const d = new Date(iso), agora = new Date();
+    const min = Math.round((agora - d) / 60000);
+    if (min < 1) return "agora";
+    if (min < 60) return `há ${min} min`;
+    if (min < 24 * 60 && d.getDate() === agora.getDate()) return `hoje, ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
+    return dataBR(iso, true);
+  };
+
+  Painel.inicio = {
+    async carregar() {
+      const d = await api("/api/painel/inicio");
+      const s = d.saudacao;
+      $("#ini-saudacao").innerHTML = `<h1 class="titulo-pagina">${esc(s.cumprimento)}${s.usuario ? ", " + esc(s.usuario) : ""}</h1>
+        <p class="inicio-saudacao__mandato">${esc(s.cargo)} <strong>${esc(s.vereador)}</strong>${s.partido ? " · " + esc(s.partido) : ""}${s.legislatura ? " · Legislatura " + esc(s.legislatura) : ""} · ${esc(s.camara)}</p>` +
+        (!s.partido && !s.legislatura && Painel.pode("mandato", "editar") ? '<p class="dica">Partido e legislatura: preencha em <a href="#/mandato">Dados do mandato</a>.</p>' : "");
+
+      const i = d.indicadores;
+      const kpi = (t, v, sub, link) => `<a class="kpi kpi--link" href="${link}"><small>${t}</small><strong>${v == null ? "—" : typeof v === "number" ? fmt.format(v) : esc(v)}</strong><span>${esc(sub)}</span></a>`;
+      $("#ini-kpis").innerHTML =
+        kpi("Demandas abertas", i.abertas, `+${fmt.format(i.novas_semana)} na semana`, "#/demandas/abertas") +
+        kpi("Resolvidas no mês", i.resolvidas_mes, i.pct_no_prazo == null ? "nenhuma ainda" : `${i.pct_no_prazo}% no prazo`, "#/demandas") +
+        (i.municipes != null ? kpi("Munícipes", i.municipes, "cadastrados", "#/municipes") : "") +
+        (i.compromissos_hoje != null ? kpi("Compromissos hoje", i.compromissos_hoje,
+          i.proximo_compromisso ? `próximo às ${i.proximo_compromisso.hora}` : i.compromissos_hoje ? "nenhum mais hoje" : "agenda livre", "#/agenda") : "");
+
+      const c = d.contadores;
+      const cont = (n, t, link, alerta) => `<a href="${link}" class="contador${alerta && n ? " contador--alerta" : ""}"><strong>${fmt.format(n || 0)}</strong> ${t}</a>`;
+      $("#ini-contadores").innerHTML = cont(c.atrasadas, c.atrasadas === 1 ? "atrasada" : "atrasadas", "#/demandas/atrasadas", true) +
+        cont(c.aguardando, "esperando resposta", "#/demandas/aguardando") +
+        cont(c.vencem_hoje, c.vencem_hoje === 1 ? "vence hoje" : "vencem hoje", "#/demandas/vencem_hoje", true) +
+        (c.compromissos_hoje != null ? cont(c.compromissos_hoje, c.compromissos_hoje === 1 ? "compromisso do dia" : "compromissos do dia", "#/agenda") : "");
+
+      $("#ini-feed").innerHTML = d.feed.length ? d.feed.map((f) => `<li class="feed__item feed__item--${f.tipo}">
+          <span class="feed__icone" aria-hidden="true">${ICONE_FEED[f.tipo] || "•"}</span>
+          <a href="${esc(f.link)}"><strong>${esc(f.titulo)}</strong><br><small>${esc(f.texto)}</small></a>
+          <time datetime="${esc(f.em)}">${esc(quando(f.em))}</time></li>`).join("")
+        : '<li class="vazio">Nenhuma atividade ainda.</li>';
+
+      const camara = $("#ini-camara");
+      if (d.na_camara == null) camara.hidden = true;
+      else $("#ini-camara-corpo").innerHTML = (d.na_camara.length ? `<ul class="mini-lista">${d.na_camara.map((p) => `<li>
+          <a href="#/documentos/${p.id}"><strong>${esc(p.tipo)}${p.numero ? " nº " + esc(p.numero) : ""}</strong>${p.numero_camara ? ` <small>(Câmara: ${esc(p.numero_camara)})</small>` : ""}</a>
+          <span class="selo">${esc(p.situacao)}</span><br><small>${esc(p.assunto || "")}</small></li>`).join("")}</ul>`
+        : '<p class="vazio">Nenhuma proposição pronta ou protocolada ainda.</p>') +
+        '<p class="dica">A situação de cada proposição na Câmara (tramitação, votação) chega com o módulo Na Câmara.</p>';
+
+      const btn = $("#ini-atualizar");
+      if (btn && !btn.dataset.ligado) { btn.dataset.ligado = "1"; btn.addEventListener("click", () => this.resumo(true)); }
+      await this.resumo(false);
+    },
+
+    async resumo(forcar) {
+      const btn = $("#ini-atualizar");
+      if (!btn) return;
+      btn.disabled = true;
+      if (forcar) $("#ini-resumo-corpo").classList.add("carregando");
+      try {
+        const r = forcar ? await Painel.post("/api/painel/inicio/resumo", {}) : await api("/api/painel/inicio/resumo");
+        if (!$("#ini-resumo-corpo")) return;
+        $("#ini-resumo-corpo").innerHTML = `<p class="resumo-dia__titulo">${esc(r.titulo)}</p><p>${esc(r.paragrafo)}</p>` +
+          (r.comece.length ? `<h3>Comece por aqui</h3><ol class="resumo-dia__lista">${r.comece.map((c) =>
+            `<li><a href="#/demandas/${esc(c.protocolo)}">${esc(c.protocolo)}</a> — ${esc(c.texto)}</li>`).join("")}</ol>` : "");
+        const hora = new Date(r.gerado_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        $("#ini-resumo-origem").textContent = (r.origem === "ia" ? "Gerado por IA às " : "Resumo automático das ") + hora;
+        $("#ini-resumo-origem").title = r.origem === "ia" ? "Confira antes de agir: a IA pode errar." : (r.erro ? "A IA não respondeu; resumo montado com os números." : "IA desligada; resumo montado com os números.");
+      } catch (e) { toast(e.message); }
+      finally { btn.disabled = false; $("#ini-resumo-corpo")?.classList.remove("carregando"); }
+    },
+  };
+
   /* ----------------------------- Carregamento ----------------------------- */
   /** Monta a tela: filtros + números + gráficos + relatório. */
   function render(container, ctx) {
     estado = { pagina: 1, limite: 25, modo: "painel" };
     const veLista = Painel.pode("demandas");
-    container.innerHTML = `<h1 class="titulo-pagina">${esc(ctx.nome)}</h1>${HTML_FILTROS}<div class="grade">${HTML_GRAFICOS}${veLista ? HTML_LISTA : ""}</div>`;
+    container.innerHTML = `${HTML_INICIO}<h2 class="titulo-secao">Números das demandas</h2>${HTML_FILTROS}<div class="grade">${HTML_GRAFICOS}${veLista ? HTML_LISTA : ""}</div>`;
+    Painel.inicio.carregar().catch((e) => toast(e.message));
     const acoes = $("#topo-acoes");
     acoes.innerHTML = (Painel.pode("demandas", "exportar") ? '<a class="btn btn--sec" id="btn-csv" href="#">Baixar relatório (CSV)</a>' : "") +
       '<button class="btn btn--sec" id="btn-imprimir" type="button">Imprimir</button>' +

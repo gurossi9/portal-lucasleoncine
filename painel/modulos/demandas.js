@@ -23,8 +23,10 @@
   function render(container, ctx) {
     const p = ctx.params[0];
     if (p === "config") return telaConfig(container);
-    if (p && p !== "nova") return telaFicha(container, decodeURIComponent(p).toUpperCase());
+    if (p && p !== "nova" && !/^[a-z_]+$/.test(p)) return telaFicha(container, decodeURIComponent(p).toUpperCase());
     const limpar = telaLista(container, ctx);
+    // atalhos vindos do Início: #/demandas/atrasadas, /vencem_hoje, /aguardando, /urgentes
+    if (["atrasadas", "vencem_hoje", "aguardando", "urgentes", "abertas"].includes(p)) { $("#df-situacao").value = p; history.replaceState(null, "", "#/demandas"); }
     if (p === "nova") { history.replaceState(null, "", "#/demandas"); novaDemanda(); }
     return limpar;
   }

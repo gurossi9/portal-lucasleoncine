@@ -36,7 +36,10 @@ Situação detalhada e histórico: `docs/STATUS.md`. Tudo em **português do Bra
    calendário mês/semana/lista com prazos de demandas, arrastar, pedido → compromisso (`doPedido`); Google Agenda por
    pessoa (OAuth `calendar.events`, refresh cifrado com `cifrar`, janela −30/+183 dias, `google_sinc_em` NULL = mudança
    local pendente; URLs do Google configuráveis por env para teste com servidor falso em `testes/fase5.test.js`).
-6. Painel/resumo IA.
+6. ✅ Painel/início (`inicio.js`, `rotas/inicio.js`, topo de `painel/modulos/painel.js`): saudação, resumo do dia (IA ou
+   automático, cache diário em `configuracoes.resumo_dia`, Atualizar ≥ 60 s; para a IA só números/tipo/bairro/atraso,
+   nunca título, nome ou endereço), indicadores, contadores com atalhos `#/demandas/<situacao>`, feed por permissão,
+   card Na Câmara provisório (proposições do gabinete; situação real na fase 9).
 7. Mapa/Lideranças. 8. Planner. 9. Na Câmara. 10. Emendas/Prestação de contas. 11. Assistente IA.
 12. Posts/stories. 13. Eleições (off), suporte, canal de mensagem.
 

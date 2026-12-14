@@ -21,6 +21,32 @@ Gabinete do Vereador **Lucas Leoncine** — Câmara Municipal de Americana/SP
 | 12. Limão mais escuro + fundos com textura | ✅ Concluída (16/11/2026) — `public/styles.css`, `painel/painel.css`, demonstração publicada |
 | Testes automáticos | ✅ `npm run teste` 32/32 · `npm run teste:ia` 7/7 |
 
+## Plataforma do gabinete — Fase 6: Painel com indicadores e resumo do dia (14/12/2026, branch `plataforma-gestao`, ainda NÃO está no main)
+
+**Feito**
+- Topo da tela **Painel** virou "Início": saudação ("Bom dia, Lucas") com cargo, nome do vereador, partido e legislatura
+  (de Dados do mandato; se vazios, aparece o atalho para preencher) e a Câmara.
+- **Resumo do dia** (`server/src/inicio.js`, `rotas/inicio.js`): frase-título, parágrafo e lista "Comece por aqui"
+  (atrasadas — mais antigas primeiro, com dias de atraso —, vencem hoje, urgentes, esperando resposta há mais de 15 dias).
+  Com IA ligada (`IA_PROVEDOR`) o texto é da IA; sem IA (ou se ela falhar) sai o **resumo automático** com os números.
+  Guardado por dia em `configuracoes.resumo_dia`; botão **Atualizar** gera de novo (intervalo mínimo de 60 s).
+  Para a IA vão só números, protocolo, **tipo** da demanda (não o título, que pode ter endereço), bairro, etapa, prioridade,
+  dias de atraso e só os **horários** da agenda. Protocolo inventado pela IA é descartado.
+- Contadores no rodapé do resumo (atrasadas, esperando resposta, vencem hoje, compromissos do dia) levam à lista já filtrada
+  (`#/demandas/atrasadas`, `/aguardando`, `/vencem_hoje`).
+- Indicadores: demandas abertas (+ novas na semana), resolvidas no mês (% no prazo), munícipes (sem anonimizados),
+  compromissos de hoje (próximo horário). Cada um aparece só para quem tem permissão no módulo.
+- **Atividades recentes**: novas demandas, mudanças de etapa, documentos (elaboração/pronto/protocolado), pedidos de agenda,
+  compromissos — filtradas pelas permissões de quem vê; sem nome/telefone do cidadão.
+- Card **Na Câmara**: por enquanto as últimas proposições prontas/protocoladas do próprio gabinete; a situação na Câmara
+  (tramitação, votação) chega na fase 9.
+- Os gráficos, filtros e relatório antigos continuam abaixo ("Números das demandas").
+- **Bug antigo corrigido** (desde a fase 2): os cartões "Em aberto / Urgentes / Atrasadas" da tela de Demandas davam erro
+  (`ABERTAS is not defined` em `estatisticas.js`). Novos filtros `situacao=vencem_hoje` e `aguardando`.
+- Testes: `testes/fase6.test.js` (6 testes). Unidade 60/60; `npm run teste` ok.
+
+**Pendente**: card "Na Câmara" com a situação real (fase 9); o feed ainda não tem "proposição aprovada" (depende da fase 9).
+
 ## Plataforma do gabinete — Fase 5: agenda com Google Agenda (14/12/2026, branch `plataforma-gestao`, ainda NÃO está no main)
 - **Calendário** (`#/agenda`): agenda do vereador e da equipe juntas, visões **mês, semana e lista** (no celular abre em
   lista), legenda Vereador / Equipe / Prazo / Planner (o Planner entra na fase 8). Filtros por pessoa ("Agenda do

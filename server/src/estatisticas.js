@@ -18,9 +18,11 @@ function filtros(q) {
   }
   if (q.responsavel_id === "nenhum") where.push("responsavel_id IS NULL");
   else if (q.responsavel_id) { where.push("responsavel_id = ?"); args.push(Number(q.responsavel_id)); }
-  if (q.situacao === "abertas") where.push(`etapa IN ${ABERTAS}`);
-  if (q.situacao === "atrasadas") { where.push(`etapa IN ${ABERTAS} AND prazo IS NOT NULL AND prazo < ?`); args.push(hojeBR()); }
-  if (q.situacao === "urgentes") where.push(`etapa IN ${ABERTAS} AND prioridade = 'urgente'`);
+  if (q.situacao === "abertas") where.push(`etapa IN ${ABERTOS}`);
+  if (q.situacao === "atrasadas") { where.push(`etapa IN ${ABERTOS} AND prazo IS NOT NULL AND prazo < ?`); args.push(hojeBR()); }
+  if (q.situacao === "urgentes") where.push(`etapa IN ${ABERTOS} AND prioridade = 'urgente'`);
+  if (q.situacao === "vencem_hoje") { where.push(`etapa IN ${ABERTOS} AND prazo = ?`); args.push(hojeBR()); }
+  if (q.situacao === "aguardando") where.push("etapa = 'aguardando'");
   if (q.busca) {
     const b = String(q.busca).slice(0, 80);
     const t = `%${b}%`;

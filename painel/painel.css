@@ -524,3 +524,21 @@ code { background: var(--azul-suave-2); padding: 1px 5px; border-radius: 5px; fo
   body[data-imprimir] .cartaz figcaption span, body[data-imprimir] .cartaz figcaption a { font-size: 16pt; }
   body[data-imprimir] .cartaz .linha-botoes { display: none !important; }
 }
+
+/* ---------- Fase 4: documentos ---------- */
+.etapas-doc { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; counter-reset: passo; }
+.etapas-doc li { counter-increment: passo; display: flex; align-items: center; gap: 8px; color: var(--tinta-3); font-size: .92rem; }
+.etapas-doc li::before { content: counter(passo); display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  border: 2px solid currentColor; font-size: .75rem; font-weight: 700; flex: none; }
+.etapas-doc li.feito { color: #0B7A3B; }
+.etapas-doc li.feito::before { content: "✓"; background: #E6F6EC; }
+.etapas-doc li.atual { color: var(--azul); font-weight: 700; }
+.etapas-doc li.atual::before { background: var(--azul); border-color: var(--azul); color: #fff; }
+label.check { display: flex; gap: 8px; align-items: flex-start; font-weight: 500; }
+label.check input { width: auto; margin-top: 3px; }
+.modelos-doc { display: grid; gap: 14px; }
+.modelo-doc { border: 1px solid var(--borda); border-radius: 12px; padding: 14px; }
+.modelo-doc h3 { margin: 0 0 8px; font-size: 1rem; }
+.ficha__lado .form--grade { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.ficha__lado .form--grade input { min-width: 0; width: 100%; box-sizing: border-box; }
+.form label.btn { display: inline-flex; font-size: inherit; color: var(--azul); cursor: pointer; }

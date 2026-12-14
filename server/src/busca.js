@@ -1,7 +1,7 @@
 "use strict";
 /**
  * Busca global do topo do painel. Cada grupo só aparece para quem pode "ver" o módulo.
- * Demandas e munícipes; documentos (fase 4) entram aqui quando chegarem.
+ * Demandas, munícipes e documentos legislativos.
  */
 const { db } = require("./db");
 const { pode } = require("./permissoes");
@@ -38,6 +38,19 @@ const BUSCADORES = [
         ORDER BY m.nome LIMIT 6`).all(t, porFone, t, t)
         .map((m) => ({ titulo: m.nome, subtitulo: [formatarTelefone(m.telefone), m.bairro].filter(Boolean).join(" · "),
           selo: m.n ? `${m.n} demanda${m.n > 1 ? "s" : ""}` : null, link: `#/municipes/${m.id}` }));
+    },
+  },
+  {
+    modulo: "documentos", titulo: "Documentos",
+    buscar(q) {
+      const Doc = require("./documentos/documentos");
+      const t = `%${q}%`;
+      const n = q.match(/^(\d{1,5})(?:\/(\d{4}))?$/);
+      return db.prepare(`SELECT id, tipo, numero, ano, assunto, ementa, status FROM documentos
+        WHERE assunto LIKE ? OR ementa LIKE ? OR destinatario LIKE ? OR (numero = ? AND (? IS NULL OR ano = ?))
+        ORDER BY atualizado_em DESC LIMIT 6`).all(t, t, t, n ? Number(n[1]) : -1, n?.[2] ? Number(n[2]) : null, n?.[2] ? Number(n[2]) : null)
+        .map((d) => ({ titulo: `${Doc.rotulo(d)} · ${d.assunto}`, subtitulo: d.ementa || "", selo: Doc.STATUS[d.status].nome,
+          link: `#/documentos/${d.id}` }));
     },
   },
 ];

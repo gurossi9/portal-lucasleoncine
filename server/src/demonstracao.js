@@ -67,6 +67,14 @@ const PEDIDOS = [
   [6, "reuniao", "Conversar sobre trânsito na avenida", null, "Praia Azul", null, null, "qualquer", "recusado", null, "Nesta semana a agenda está cheia; a assessora Ana vai ligar para atender.", 9],
 ];
 
+// [tipo, pedido, status, índices das demandas de exemplo, dias atrás, destinatário]
+const DOCUMENTOS = [
+  ["indicacao", "Troca das lâmpadas queimadas e poda das árvores que encobrem os postes", "rascunho", [0, 1], 2],
+  ["requerimento", "Cronograma de recapeamento das ruas do bairro e critérios de prioridade", "revisao", [2], 6],
+  ["oficio", "Vistoria e limpeza da boca de lobo entupida", "pronto", [3], 9, "Ao Senhor Secretário de Obras e Serviços Urbanos\nPrefeitura Municipal de Americana"],
+  ["mocao", "Aplauso aos voluntários do mutirão de limpeza da praça do bairro", "protocolado", [], 15],
+];
+
 function popularSeVazio() {
   if (!modoDemonstracao()) return 0;
   if (db.prepare("SELECT COUNT(*) n FROM demandas").get().n > 0) return 0;
@@ -122,6 +130,24 @@ function popularSeVazio() {
     insPed.run(`AG-${anoBrasilia()}-${String(proximoNumero("pedido_agenda", anoBrasilia())).padStart(6, "0")}`, m.nome, m.telefone, m.id, tipo, assunto, descricao, bairro, endereco,
       diasPref === null ? null : dataMais(diasPref), periodo, situacao, diasAgenda === null ? null : `${dataMais(diasAgenda)}T${i % 2 ? "15" : "10"}:00`,
       resposta, criado, criado, criado, situacao === "novo" ? null : iso(agora - (diasAtras - 1) * DIA));
+  });
+  // Documentos de exemplo (um em cada etapa), vinculados às demandas fictícias
+  const dem = db.prepare("SELECT id, protocolo, logradouro, bairro, categoria FROM demandas WHERE demo = 1 ORDER BY id").all();
+  const Doc = require("./documentos/documentos");
+  const insDoc = db.prepare(`INSERT INTO documentos (tipo, numero, ano, assunto, pedido, destinatario, ementa, vocativo, considerandos, dispositivo,
+      justificativa, fecho, local_data, status, origem, revisado_em, protocolado_em, demo, criado_em, atualizado_em)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?)`);
+  const ano = anoBrasilia();
+  DOCUMENTOS.forEach(([tipo, pedido, status, idxDem, diasAtras, destinatario]) => {
+    const ligadas = idxDem.map((i) => dem[i]).filter(Boolean);
+    const t = Doc.rascunhoModelo(tipo, pedido, Doc.contextoDemandas(ligadas.map((d) => d.id)), destinatario || "");
+    const p = Doc.textosPadrao()[tipo];
+    const criado = iso(agora - diasAtras * DIA);
+    const numero = ["pronto", "protocolado"].includes(status) ? proximoNumero(`doc_${tipo}`, ano) : null;
+    const r = insDoc.run(tipo, numero, ano, t.assunto, pedido, t.destinatario || null, t.ementa, p.vocativo, t.considerandos || null, t.dispositivo,
+      t.justificativa || null, p.fecho, Doc.localData(tipo, new Date(criado)), status, "modelo",
+      numero ? iso(agora - (diasAtras - 1) * DIA) : null, status === "protocolado" ? iso(agora - (diasAtras - 2) * DIA).slice(0, 10) : null, criado, criado);
+    for (const d of ligadas) db.prepare("INSERT INTO documento_demandas (documento_id, demanda_id) VALUES (?, ?)").run(r.lastInsertRowid, d.id);
   });
   console.log(`[demonstração] ${EXEMPLOS.length} demandas e ${EXEMPLOS.length + PESSOAS.length} munícipes fictícios criados (DADOS_DEMONSTRACAO=1).`);
   return EXEMPLOS.length;

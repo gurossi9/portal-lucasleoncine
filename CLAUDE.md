@@ -27,7 +27,12 @@ Situação detalhada e histórico: `docs/STATUS.md`. Tudo em **português do Bra
    `etapa` é a fonte da verdade; `status` antigo fica sincronizado (ver `ETAPAS` em `catalogo.js`).
 3. ✅ Público: assunto no formulário, acompanhamento com 4 etapas, `/agenda.html` (pedidos AG-AAAA-NNNNNN,
    `pedidos-agenda.js`, `rotas/agenda.js`), Dados do mandato com QR Codes e modelos de mensagem (`rotas/mandato.js`).
-4. Documentos com IA. 5. Agenda/Google. 6. Painel/resumo IA.
+4. ✅ Documentos (`documentos/documentos.js`, `rotas/documentos.js`, migração 006): Indicação, Requerimento, Moção, PL, Ofício;
+   rascunho → revisão → pronto (exige `revisado: true`) → protocolado (trava texto); numeração `doc_<tipo>` por ano dada
+   ao ficar pronto, com ajuste manual; IA em `ia/provedor.js` (`IA_PROVEDOR` anthropic|openai|simulado|desligado, sem IA
+   sai `rascunhoModelo`); Word/PDF via `preencher_indicacao.py` (`remover_vazios`) e `templates/documento.docx`;
+   modelos/textos por tipo em Dados do mandato (`dados/modelos/<tipo>.docx`, config `documentos_textos`).
+5. Agenda/Google. 6. Painel/resumo IA.
 7. Mapa/Lideranças. 8. Planner. 9. Na Câmara. 10. Emendas/Prestação de contas. 11. Assistente IA.
 12. Posts/stories. 13. Eleições (off), suporte, canal de mensagem.
 

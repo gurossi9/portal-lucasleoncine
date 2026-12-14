@@ -78,10 +78,11 @@ const config = {
 
   /** Redação da Indicação por IA (opcional). Sem chave, usa o texto padrão. */
   ia: {
-    provedor: e("IA_PROVEDOR", "desligado").toLowerCase(), // anthropic | desligado
-    chave: e("ANTHROPIC_API_KEY"),
-    modelo: e("IA_MODELO", "claude-sonnet-5-5"),
-    url: e("IA_URL", "https://api.anthropic.com/v1/messages"),
+    // anthropic | openai (qualquer API compatível com /chat/completions) | simulado (testes) | desligado
+    provedor: e("IA_PROVEDOR", "desligado").toLowerCase(),
+    chave: e("IA_CHAVE", e("ANTHROPIC_API_KEY", e("OPENAI_API_KEY"))),
+    modelo: e("IA_MODELO", e("IA_PROVEDOR").toLowerCase() === "openai" ? "gpt-4o-mini" : "claude-sonnet-5-5"),
+    url: e("IA_URL", e("IA_PROVEDOR").toLowerCase() === "openai" ? "https://api.openai.com/v1/chat/completions" : "https://api.anthropic.com/v1/messages"),
     timeoutMs: num("IA_TIMEOUT_MS", 60000),
     prompt: path.resolve(RAIZ, e("IA_PROMPT", "templates/prompt-indicacao.md")),
   },

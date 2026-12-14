@@ -247,4 +247,4 @@ async function gerarIndicacao(d) {
   return { docx: path.join(pastaRel, nome), pdf: pdfRel, origem: t.origem };
 }
 
-module.exports = { gerarIndicacao, textoPadrao, textoFinal, dadosDocumento, dataExtenso, localizacao, nomeArquivo, assunto };
+module.exports = { gerarIndicacao, converterPdf, textoPadrao, textoFinal, dadosDocumento, dataExtenso, localizacao, nomeArquivo, assunto };

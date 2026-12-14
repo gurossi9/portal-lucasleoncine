@@ -21,6 +21,34 @@ Gabinete do Vereador **Lucas Leoncine** — Câmara Municipal de Americana/SP
 | 12. Limão mais escuro + fundos com textura | ✅ Concluída (16/11/2026) — `public/styles.css`, `painel/painel.css`, demonstração publicada |
 | Testes automáticos | ✅ `npm run teste` 32/32 · `npm run teste:ia` 7/7 |
 
+## Plataforma do gabinete — Fase 4: documentos com IA (14/12/2026, branch `plataforma-gestao`, ainda NÃO está no main)
+- **Documentos** (`#/documentos`): Indicação, Requerimento, Moção, Projeto de Lei e Ofício. Lista com contadores por
+  status, filtros (tipo, status, ano, busca) e editor por seções da estrutura regimental (ementa, vocativo,
+  considerandos, parte dispositiva, justificativa, fecho, local e data; destinatário no ofício). Migração 006.
+- **Fluxo**: "Novo documento" → o usuário descreve o pedido em uma frase (e, se quiser, os protocolos das demandas) →
+  **rascunho**. Com IA ligada (`IA_PROVEDOR` + `IA_CHAVE`), a IA redige; desligada ou com falha, sai o **rascunho
+  automático** do gabinete (estrutura regimental + dados das demandas, com [COMPLETAR: …] grifado em amarelo no Word).
+  Dados reais entram agregados ("registrou 2 demandas de Iluminação nos últimos 60 dias…"); nome, telefone e e-mail de
+  munícipe nunca vão para a IA, e texto da IA que cite algum deles é descartado.
+- **Status**: rascunho → revisão → pronto para assinar → protocolado. Só fica **pronto** depois da revisão com a caixa
+  "Li e revisei" (registra quem e quando); mexer no texto de um documento pronto o devolve para revisão; protocolado
+  trava o texto e não pode ser excluído (dá para desfazer o protocolo).
+- **Numeração** automática por tipo e ano ao ficar pronto, com ajuste manual (não repete número no mesmo tipo/ano e a
+  sequência automática pula números usados à mão). Campo extra para o nº/protocolo dado pela Câmara.
+- **Word e PDF** pelo mesmo pipeline Python + LibreOffice: a Indicação usa o modelo oficial atual (`indicacao.docx`,
+  com a foto da demanda vinculada); os demais usam `templates/documento.docx` (mesmo cabeçalho, brasão, marca-d'água e
+  rodapé; gerado por `scripts/gerar_modelo_documento.py`). Antes de pronto, o arquivo sai com "RASCUNHO EM REVISÃO".
+- **Ficha da demanda**: "Documentos vinculados" mostra os documentos e tem os botões **Ofício ao órgão** e
+  **Requerimento** (já com a demanda, o órgão e o texto do pedido). **Busca global** encontra documentos.
+- **Dados do mandato → Modelos de documentos**: vocativo, fecho e local/data editáveis por tipo; baixar e **enviar um
+  modelo Word próprio** por tipo (para trocar brasão, cabeçalho ou assinatura) e voltar ao padrão.
+- **Camada de IA** (`server/src/ia/provedor.js`): provedor abstraído — anthropic, openai (compatível) ou simulado
+  (testes). Chave e modelo só em variável de ambiente. A Indicação automática da demanda continua como antes.
+- Testes: `npm run teste` todos ✅ e `npm run teste:unidade` 45/45 (+ numeração por tipo/ano e ajuste manual, revisão
+  obrigatória, protocolo trava, IA sem dados pessoais e com volta ao rascunho automático, Word gerado, busca).
+- Pendente: escolher o provedor de IA e cadastrar `IA_PROVEDOR`/`IA_CHAVE` no Render (custo por uso; sem isso o
+  rascunho automático funciona). Vínculo com o Planner chega na fase 8.
+
 ## Plataforma do gabinete — Fase 3: público (14/12/2026, branch `plataforma-gestao`, ainda NÃO está no main)
 - **Formulário do cidadão**: quando a categoria tem mais de um assunto cadastrado (Tipos de demanda), aparece o campo
   opcional "Assunto". Já tinha foto, bairro, aceite de privacidade e proteção contra spam (limite por IP + campo isca).

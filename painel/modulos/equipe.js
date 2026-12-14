@@ -173,6 +173,9 @@
     "cadastro.tipo_criar": "Criou tipo de demanda", "cadastro.tipo_editar": "Editou tipo de demanda", "cadastro.orgao_criar": "Criou órgão", "cadastro.orgao_editar": "Editou órgão",
     "pedido_agenda.editar": "Atualizou pedido de agenda", "pedido_agenda.mensagem": "Respondeu pedido de agenda pelo WhatsApp",
     "mandato.gabinete": "Editou dados do gabinete", "mandato.modelos": "Editou modelos de mensagem",
+    "documento.criar": "Criou documento", "documento.editar": "Editou documento", "documento.rascunho": "Pediu novo rascunho de documento",
+    "documento.gerar": "Gerou Word/PDF de documento", "documento.excluir": "Excluiu documento",
+    "mandato.documentos": "Editou textos de modelo de documento", "mandato.modelo_documento": "Trocou modelo Word de documento",
   };
 
   function resumo(l) {

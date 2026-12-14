@@ -17,6 +17,7 @@ grifados em amarelo para a assessoria conferir antes de imprimir.
 JSON (além dos textos):
   "imagens": [{"caminho": "/abs/mapa.png"}, {"caminho": "/abs/foto.jpg"}]
   "legenda_imagens": "Mapa: © colaboradores do OpenStreetMap"   (opcional)
+  "remover_vazios": true   apaga parágrafos que só têm um marcador vazio (opcional)
 
 Uso: python3 preencher_indicacao.py modelo.docx saida.docx dados.json
 Saída (stdout): JSON {"ok": true, "nao_encontrados": [...], "sem_valor": [...], "imagens": n}
@@ -118,6 +119,17 @@ def expandir_paragrafos(doc, dados, usados):
                 r.text = ""
 
 
+def remover_vazios(doc, dados):
+    """Com "remover_vazios": true no JSON, apaga parágrafos que só têm um marcador de valor vazio
+    (seções que não se aplicam ao tipo de documento, ex.: justificativa de um ofício)."""
+    if not dados.get("remover_vazios"):
+        return
+    for p in list(paragrafos(doc)):
+        m = MARCADOR.fullmatch(p.text.strip())
+        if m and m.group(1) in dados and not isinstance(dados[m.group(1)], (list, dict)) and not str(dados[m.group(1)] or "").strip():
+            p._p.getparent().remove(p._p)
+
+
 def preparar_imagem(caminho, pasta_tmp):
     """Corrige a rotação da foto do celular, reduz o tamanho e devolve (arquivo, altura/largura)."""
     from PIL import Image, ImageOps
@@ -212,6 +224,7 @@ def main():
     doc = Document(modelo)
     usados, sem_valor = set(), set()
     n_img = inserir_imagens(doc, dados, usados)
+    remover_vazios(doc, dados)
     expandir_paragrafos(doc, dados, usados)
     for p in paragrafos(doc):
         substituir_no_paragrafo(p, dados, usados, sem_valor)
@@ -219,7 +232,7 @@ def main():
     doc.core_properties.title = dados.get("assunto") or f"Indicação - {dados.get('protocolo', '')}"
     doc.core_properties.subject = dados.get("ementa", "")
     doc.save(saida)
-    print(json.dumps({"ok": True, "nao_encontrados": sorted(set(dados) - usados - {"legenda_imagens"}),
+    print(json.dumps({"ok": True, "nao_encontrados": sorted(set(dados) - usados - {"legenda_imagens", "remover_vazios"}),
                       "sem_valor": sorted(sem_valor), "imagens": n_img}))
 
 

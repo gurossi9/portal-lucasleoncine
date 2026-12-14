@@ -67,7 +67,11 @@
               ${podeEditar && x.alterado ? `<button type="button" class="link alinhar-esq" data-restaurar="${esc(x.id)}">voltar ao padrão</button>` : ""}`).join("")}
               ${podeEditar ? '<div class="linha-botoes"><button class="btn" type="submit">Salvar modelos</button></div>' : ""}
             </form></section>
+
+          <section class="cartao cartao--largo" id="m-docs"><header class="cartao__topo"><h2>Modelos de documentos</h2><span class="dica">Indicação, Requerimento, Moção, Projeto de Lei e Ofício</span></header>
+            <p class="dica">Carregando…</p></section>
         </div>`;
+      modelosDocumentos(podeEditar).catch((e) => { const s = $("#m-docs"); if (s) s.querySelector("p").textContent = e.message; });
 
       $("#m-gab")?.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -96,6 +100,42 @@
     };
     carregar().catch((e) => toast(e.message));
     return () => { vivo = false; delete document.body.dataset.imprimir; };
+  }
+
+  /** Textos padrão (vocativo, fecho, local e data) e modelo .docx (cabeçalho, brasão) de cada tipo de documento. */
+  async function modelosDocumentos(podeEditar) {
+    if (!Painel.pode("documentos")) { $("#m-docs").hidden = true; return; }
+    const m = await Painel.api("/api/painel/mandato/documentos");
+    const sec = $("#m-docs"); if (!sec) return;
+    const dis = podeEditar ? "" : "disabled";
+    const URL_M = "/api/painel/mandato/documentos";
+    sec.innerHTML = `<header class="cartao__topo"><h2>Modelos de documentos</h2><span class="dica">${m.ia.ativa ? `IA ligada: ${esc(m.ia.provedor)} · ${esc(m.ia.modelo)}` : "IA desligada: rascunhos automáticos"}</span></header>
+      <p class="dica">O modelo Word define cabeçalho, brasão, marca-d'água, rodapé e fonte. Para trocar, baixe o atual, edite no Word mantendo os marcadores entre chaves (ex.: <code>{ementa}</code>, <code>{dispositivo}</code>) e envie de volta.
+        Em "Local e data", use <code>{data}</code> e <code>{cidade}</code>.</p>
+      <div class="modelos-doc">${m.tipos.map((t) => `<div class="modelo-doc"><h3>${esc(t.nome)} ${t.modelo_personalizado ? '<small class="dica">(modelo Word personalizado)</small>' : ""}</h3>
+        <form class="form form--grade" data-textos="${t.id}">
+          ${t.id === "indicacao" ? "" : `<label>Vocativo<textarea name="vocativo" rows="2" maxlength="200" ${dis}>${esc(t.vocativo)}</textarea></label>`}
+          ${t.id === "indicacao" ? '<p class="dica span-2">Na Indicação, vocativo, fecho e local/data fazem parte do próprio modelo Word (iguais aos documentos de 2026).</p>' : `<label>Fecho<textarea name="fecho" rows="2" maxlength="1000" ${dis}>${esc(t.fecho)}</textarea></label>`}
+          ${t.id === "indicacao" ? "" : `<label class="span-2">Local e data<input name="local" maxlength="200" value="${esc(t.local)}" ${dis}></label>`}
+          <div class="linha-botoes span-2">
+            ${podeEditar && t.id !== "indicacao" ? '<button class="btn btn--sec" type="submit">Salvar textos</button>' : ""}
+            <a class="btn btn--sec" href="${URL_M}/${t.id}/modelo.docx">Baixar modelo Word</a>
+            ${podeEditar ? `<label class="btn btn--sec">Enviar modelo Word<input type="file" accept=".docx" hidden data-modelo="${t.id}"></label>` : ""}
+            ${podeEditar && t.modelo_personalizado ? `<button class="btn btn--perigo" type="button" data-fica data-padrao-doc="${t.id}">Voltar ao modelo padrão</button>` : ""}
+          </div></form></div>`).join("")}</div>`;
+    sec.querySelectorAll("[data-textos]").forEach((f) => f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try { await post(`${URL_M}/${f.dataset.textos}`, Object.fromEntries(new FormData(f)), "PATCH"); toast("Textos do modelo salvos", "ok"); } catch (err) { toast(err.message); }
+    }));
+    sec.querySelectorAll("[data-modelo]").forEach((inp) => inp.addEventListener("change", async () => {
+      if (!inp.files[0]) return;
+      const fd = new FormData(); fd.append("arquivo", inp.files[0]);
+      try { await Painel.enviar(`${URL_M}/${inp.dataset.modelo}/modelo`, fd); toast("Modelo Word atualizado", "ok"); modelosDocumentos(podeEditar); } catch (err) { toast(err.message); }
+    }));
+    sec.querySelectorAll("[data-padrao-doc]").forEach((b) => b.addEventListener("click", async () => {
+      if (!confirm("Voltar ao modelo Word padrão deste tipo?")) return;
+      try { await post(`${URL_M}/${b.dataset.padraoDoc}/modelo`, {}, "DELETE"); toast("Modelo padrão restaurado", "ok"); modelosDocumentos(podeEditar); } catch (err) { toast(err.message); }
+    }));
   }
 
   Painel.modulos.mandato = { render };

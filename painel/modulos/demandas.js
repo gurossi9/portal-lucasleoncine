@@ -399,8 +399,9 @@
               ${d.municipe && Painel.pode("demandas", "criar") ? '<button type="button" class="btn btn--sec" id="f-outra">Nova demanda deste munícipe</button>' : ""}
             </div></section>
           <section class="cartao"><header class="cartao__topo"><h2>Documentos vinculados</h2></header>
-            <ul class="mini-lista">${t ? `<li>Indicação${d.numero_indicacao ? " nº " + esc(d.numero_indicacao) : " (rascunho)"} ${d.tem_docx ? `· <a href="${URL_D}/${d.id}/indicacao.docx">Word</a>` : ""} ${d.tem_pdf ? `· <a href="${URL_D}/${d.id}/indicacao.pdf" target="_blank" rel="noopener">PDF</a>` : ""}</li>` : '<li class="vazio">Sem acesso a documentos.</li>'}</ul>
-            <p class="dica">Requerimentos, ofícios e moções aparecem aqui com o módulo Documentos (fase 4).</p></section>
+            <ul class="mini-lista" id="f-docs">${t ? `<li>Indicação${d.numero_indicacao ? " nº " + esc(d.numero_indicacao) : " (rascunho)"} ${d.tem_docx ? `· <a href="${URL_D}/${d.id}/indicacao.docx">Word</a>` : ""} ${d.tem_pdf ? `· <a href="${URL_D}/${d.id}/indicacao.pdf" target="_blank" rel="noopener">PDF</a>` : ""}</li>` : '<li class="vazio">Sem acesso a documentos.</li>'}</ul>
+            ${Painel.pode("documentos", "criar") ? `<div class="pilha"><button type="button" class="btn btn--sec" data-novo-doc="oficio">Ofício ao órgão</button>
+              <button type="button" class="btn btn--sec" data-novo-doc="requerimento">Requerimento</button></div>` : ""}</section>
         </aside>
       </div>`;
 
@@ -491,6 +492,21 @@
       await post(`${ref}/indicacao/ia`, {}); toast("Nova redação gerada", "ok"); await recarregar();
     }));
     $("#f-reenviar")?.addEventListener("click", seguro(async () => { const r = await post(`${ref}/reenviar`, {}); toast(`${r.reagendadas} tarefa(s) reenviada(s)`); await recarregar(); }));
+
+    // documentos legislativos vinculados (fase 4)
+    if (Painel.pode("documentos")) {
+      Painel.api(`/api/painel/documentos?demanda=${d.id}`).then((r) => {
+        const ul = $("#f-docs"); if (!ul || !r.itens.length) return;
+        ul.insertAdjacentHTML("beforeend", r.itens.map((x) => `<li><a href="#/documentos/${x.id}">${esc(x.rotulo)}</a> · <small class="dica">${esc(x.status_nome)}</small><br><small>${esc(x.assunto)}</small></li>`).join(""));
+      }).catch(() => {});
+    }
+    container.querySelectorAll("[data-novo-doc]").forEach((b) => b.addEventListener("click", () => {
+      const orgao = cat.orgaos.find((o) => o.id === d.orgao_id);
+      Painel.novoDocumento({ tipo: b.dataset.novoDoc, demandas: [d.protocolo],
+        pedido: d.titulo && d.titulo.includes(d.logradouro) ? `${d.titulo}, bairro ${d.bairro}`
+          : `${d.titulo || cat.categorias[d.categoria]?.nome || "Providências"} — ${d.logradouro}, bairro ${d.bairro}`,
+        destinatario: orgao ? `Ao(À) responsável pelo(a) ${orgao.nome}` : "" });
+    }));
 
     $("#f-outra")?.addEventListener("click", () => novaDemanda({ municipe: { ...d.municipe, telefone_formatado: d.municipe.telefone_formatado } }));
     $("#f-pdf")?.addEventListener("click", () => window.print());

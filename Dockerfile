@@ -13,6 +13,7 @@ COPY server ./server
 
 WORKDIR /app/server
 RUN [ -f templates/indicacao.docx ] || python3 scripts/gerar_modelo_indicacao.py templates/indicacao.docx
+RUN [ -f templates/documento.docx ] || python3 scripts/gerar_modelo_documento.py templates/documento.docx
 
 # PORTA: porta local; em serviços como o Render, a variável PORT definida por eles tem prioridade (ver config.js).
 # Para guardar os dados de forma permanente, monte um volume em /dados (docker-compose.yml já faz isso).

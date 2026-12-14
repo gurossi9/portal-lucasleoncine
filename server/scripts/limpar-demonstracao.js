@@ -24,9 +24,11 @@ const demandas = db.prepare("SELECT id, protocolo, foto_arquivo, documento_docx,
 const usuarios = db.prepare("SELECT id, login FROM usuarios WHERE demo = 1").all();
 const fotosExtras = db.prepare("SELECT arquivo FROM demanda_fotos WHERE demanda_id IN (SELECT id FROM demandas WHERE demo = 1)").all().map((f) => f.arquivo);
 const municipes = db.prepare("SELECT COUNT(*) n FROM municipes WHERE demo = 1").get().n;
+const pedidos = db.prepare("SELECT COUNT(*) n FROM pedidos_agenda WHERE demo = 1").get().n;
+const pedidosReais = db.prepare("SELECT COUNT(*) n FROM pedidos_agenda WHERE demo = 0").get().n;
 const reais = db.prepare("SELECT COUNT(*) n FROM demandas WHERE demo = 0").get().n;
 
-console.log(`Demandas de demonstração: ${demandas.length} · munícipes: ${municipes} · usuários de demonstração: ${usuarios.length} (${usuarios.map((u) => u.login).join(", ") || "nenhum"})`);
+console.log(`Demandas de demonstração: ${demandas.length} · munícipes: ${municipes} · pedidos de agenda: ${pedidos} · usuários de demonstração: ${usuarios.length} (${usuarios.map((u) => u.login).join(", ") || "nenhum"})`);
 console.log(`Demandas reais (não serão tocadas): ${reais}`);
 if (!confirmar) { console.log("\nNada foi apagado. Para apagar, rode de novo com --confirmar."); process.exit(0); }
 
@@ -38,14 +40,16 @@ const dentroDosDados = (rel) => {
 
 transacao(() => {
   db.prepare("DELETE FROM demandas WHERE demo = 1").run(); // histórico, tarefas, fotos, passos e mensagens saem junto (ON DELETE CASCADE)
+  db.prepare("DELETE FROM pedidos_agenda WHERE demo = 1").run();
   db.prepare("DELETE FROM municipes WHERE demo = 1").run();
   db.prepare("DELETE FROM sessoes WHERE usuario_id IN (SELECT id FROM usuarios WHERE demo = 1)").run();
   db.prepare("UPDATE auditoria SET usuario_id = NULL WHERE usuario_id IN (SELECT id FROM usuarios WHERE demo = 1)").run();
   db.prepare("DELETE FROM usuarios WHERE demo = 1").run();
   // Sem nenhuma demanda real, a numeração recomeça: o primeiro protocolo real será LL-AAAA-000001.
   if (reais === 0) db.prepare("DELETE FROM numeracoes WHERE tipo = 'protocolo'").run();
+  if (pedidosReais === 0) db.prepare("DELETE FROM numeracoes WHERE tipo = 'pedido_agenda'").run();
   db.prepare("INSERT INTO auditoria (acao, detalhe) VALUES ('sistema.limpar_demonstracao', ?)")
-    .run(`${demandas.length} demandas, ${municipes} munícipes e ${usuarios.length} usuários de demonstração apagados`);
+    .run(`${demandas.length} demandas, ${municipes} munícipes, ${pedidos} pedidos de agenda e ${usuarios.length} usuários de demonstração apagados`);
 });
 
 let arquivos = 0;
@@ -53,5 +57,5 @@ for (const rel of [...demandas.flatMap((d) => [d.foto_arquivo, d.documento_docx,
   const abs = dentroDosDados(rel);
   if (abs && fs.existsSync(abs)) { fs.rmSync(abs); arquivos++; }
 }
-console.log(`\nApagado: ${demandas.length} demandas, ${municipes} munícipes, ${usuarios.length} usuários, ${arquivos} arquivos.${reais === 0 ? " Numeração de protocolos reiniciada." : ""}`);
+console.log(`\nApagado: ${demandas.length} demandas, ${municipes} munícipes, ${pedidos} pedidos de agenda, ${usuarios.length} usuários, ${arquivos} arquivos.${reais === 0 ? " Numeração de protocolos reiniciada." : ""}`);
 console.log("Reinicie o serviço para começar o uso real.");

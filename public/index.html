@@ -112,6 +112,11 @@
           <p class="erro" data-erro-para="categoria"></p>
         </div>
 
+        <div class="campo" id="campo-assunto" hidden>
+          <label for="assunto">Assunto <span class="opcional">(opcional)</span></label>
+          <select id="assunto" name="tipo_id"></select>
+        </div>
+
         <div class="campo">
           <label for="descricao">Descreva o problema</label>
           <textarea id="descricao" name="descricao" rows="5" placeholder="Ex.: Poste apagado há 2 semanas, a rua fica totalmente escura à noite e várias pessoas passam por ali voltando do trabalho." required minlength="20" maxlength="1500"></textarea>
@@ -177,6 +182,8 @@
         <button type="button" class="btn-sec btn-sec--claro" id="btn-nova">Registrar outra demanda</button>
       </div>
     </section>
+
+    <p class="voltar"><a href="agenda.html">Quer uma reunião ou uma visita no seu bairro? Peça uma agenda →</a></p>
 
     <section class="card privacidade" id="privacidade" hidden>
       <h2>Privacidade dos seus dados</h2>

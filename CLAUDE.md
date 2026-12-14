@@ -25,7 +25,9 @@ Situação detalhada e histórico: `docs/STATUS.md`. Tudo em **português do Bra
 2. ✅ Demandas e munícipes (etapas: Recebido → Em análise → Encaminhado → Aguardando resposta → Resolvido / Não atendido;
    acompanhamento público mostra 4: Recebido / Em análise / Encaminhado ao órgão / Concluído).
    `etapa` é a fonte da verdade; `status` antigo fica sincronizado (ver `ETAPAS` em `catalogo.js`).
-3. Público (QR Code, pedidos de agenda). 4. Documentos com IA. 5. Agenda/Google. 6. Painel/resumo IA.
+3. ✅ Público: assunto no formulário, acompanhamento com 4 etapas, `/agenda.html` (pedidos AG-AAAA-NNNNNN,
+   `pedidos-agenda.js`, `rotas/agenda.js`), Dados do mandato com QR Codes e modelos de mensagem (`rotas/mandato.js`).
+4. Documentos com IA. 5. Agenda/Google. 6. Painel/resumo IA.
 7. Mapa/Lideranças. 8. Planner. 9. Na Câmara. 10. Emendas/Prestação de contas. 11. Assistente IA.
 12. Posts/stories. 13. Eleições (off), suporte, canal de mensagem.
 

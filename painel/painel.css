@@ -500,3 +500,27 @@ details summary { cursor: pointer; }
   .form--linha, #f-foto, .migalhas, .editar-texto, .avisos, [data-remover-enc], [data-remover-foto] { display: none !important; }
   .form input, .form select, .form textarea { border: 0; padding: 0; background: none; -webkit-appearance: none; appearance: none; }
 }
+
+/* Fase 3 (14/12/2026): cartazes com QR Code (Dados do mandato) */
+.cartazes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.cartaz { margin: 0; display: grid; gap: 10px; justify-items: center; text-align: center; padding: 16px; border-radius: 14px; box-shadow: 0 0 0 1px var(--borda); background: #fff; }
+.cartaz__qr { width: 170px; max-width: 100%; }
+.cartaz__qr svg { width: 100%; height: auto; display: block; }
+.cartaz figcaption { display: grid; gap: 4px; }
+.cartaz figcaption strong { font-family: var(--fonte-titulo); color: var(--marinho); }
+.cartaz figcaption span { color: var(--tinta-2); font-size: 13px; }
+.cartaz figcaption a { color: var(--azul); font-size: 12.5px; word-break: break-all; }
+.cartaz .linha-botoes { justify-content: center; }
+.alinhar-esq { justify-self: start; margin-top: -6px; }
+code { background: var(--azul-suave-2); padding: 1px 5px; border-radius: 5px; font-size: 12.5px; }
+@media print {
+  body[data-imprimir] * { visibility: hidden !important; }
+  body[data-imprimir="formulario"] #cartaz-formulario, body[data-imprimir="formulario"] #cartaz-formulario *,
+  body[data-imprimir="agenda"] #cartaz-agenda, body[data-imprimir="agenda"] #cartaz-agenda *,
+  body[data-imprimir="acompanhamento"] #cartaz-acompanhamento, body[data-imprimir="acompanhamento"] #cartaz-acompanhamento * { visibility: visible !important; }
+  body[data-imprimir] .cartaz { position: fixed; inset: 0; box-shadow: none; align-content: center; }
+  body[data-imprimir] .cartaz__qr { width: 11cm; }
+  body[data-imprimir] .cartaz figcaption strong { font-size: 28pt; }
+  body[data-imprimir] .cartaz figcaption span, body[data-imprimir] .cartaz figcaption a { font-size: 16pt; }
+  body[data-imprimir] .cartaz .linha-botoes { display: none !important; }
+}

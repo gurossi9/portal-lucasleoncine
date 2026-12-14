@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pedir agenda | Vereador Lucas Leoncine</title>
+  <meta name="description" content="Peça uma reunião no gabinete, uma visita ao seu bairro ou convide o Vereador Lucas Leoncine para um evento.">
+  <meta name="theme-color" content="#012355">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="hero hero--curto">
+    <div class="hero__grid" aria-hidden="true"></div>
+    <div class="hero__inner">
+      <p class="hero__cargo">Vereador · Americana/SP</p>
+      <h1 class="hero__titulo">Peça uma <strong>agenda</strong></h1>
+      <p class="hero__sub">Reunião no gabinete, visita ao seu bairro ou convite para um evento. A equipe responde pelo WhatsApp.</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <form class="card" id="pedido" novalidate>
+      <fieldset class="secao">
+        <legend><span class="secao__num">1</span>Seus dados</legend>
+        <div class="campo"><label for="nome">Nome completo</label><input id="nome" name="nome" autocomplete="name" required maxlength="120"></div>
+        <div class="campo"><label for="telefone">WhatsApp com DDD</label><input id="telefone" name="telefone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(19) 99999-9999" required maxlength="20"></div>
+        <div class="campo"><label for="email">E-mail <span class="opcional">(opcional)</span></label><input id="email" name="email" type="email" autocomplete="email" maxlength="120"></div>
+      </fieldset>
+      <fieldset class="secao">
+        <legend><span class="secao__num">2</span>O pedido</legend>
+        <div class="campo"><label for="tipo">Tipo de pedido</label>
+          <select id="tipo" name="tipo" required>
+            <option value="">Escolha…</option>
+            <option value="reuniao">Reunião no gabinete</option>
+            <option value="visita">Visita ao meu bairro</option>
+            <option value="evento">Convite para evento</option>
+            <option value="outro">Outro</option>
+          </select></div>
+        <div class="campo"><label for="assunto">Assunto</label><input id="assunto" name="assunto" required maxlength="140" placeholder="ex.: Conversar sobre a praça do bairro"></div>
+        <div class="campo"><label for="descricao">Detalhes <span class="opcional">(opcional)</span></label><textarea id="descricao" name="descricao" rows="4" maxlength="1500" placeholder="Quem participa, o que gostaria de tratar…"></textarea></div>
+        <div class="campo"><label for="bairro">Bairro <span class="opcional" id="bairro-opc">(opcional)</span></label><input id="bairro" name="bairro" maxlength="80" list="lista-bairros"><datalist id="lista-bairros"></datalist></div>
+        <div class="campo"><label for="endereco">Local <span class="opcional">(para visita ou evento)</span></label><input id="endereco" name="endereco" maxlength="200" placeholder="Rua, número ou ponto de referência"></div>
+        <div class="campo"><label for="data_preferida">Data preferida <span class="opcional">(opcional)</span></label><input id="data_preferida" name="data_preferida" type="date"></div>
+        <div class="campo"><label for="periodo">Melhor período</label>
+          <select id="periodo" name="periodo"><option value="qualquer">Qualquer horário</option><option value="manha">Manhã</option><option value="tarde">Tarde</option><option value="noite">Noite</option></select></div>
+      </fieldset>
+      <div class="consentimento">
+        <label class="check">
+          <input type="checkbox" id="lgpd" name="lgpd" required>
+          <span class="check__box" aria-hidden="true"></span>
+          <span>Autorizo o gabinete a usar meus dados para responder este pedido, conforme a Lei Geral de Proteção de Dados (LGPD). Os dados não são compartilhados para fins comerciais, e posso pedir a exclusão a qualquer momento.</span>
+        </label>
+      </div>
+      <div class="hp" aria-hidden="true"><label>Não preencha<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+      <button class="btn-enviar" type="submit"><span class="btn-enviar__txt">Enviar pedido</span><span class="spinner" aria-hidden="true"></span></button>
+      <p class="erro erro--geral" id="erro" role="alert"></p>
+    </form>
+
+    <section class="card sucesso" id="sucesso" hidden tabindex="-1" aria-live="polite">
+      <div class="sucesso__icone" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg></div>
+      <h2>Pedido recebido!</h2>
+      <p>A equipe do gabinete vai analisar e responder pelo WhatsApp.</p>
+      <div class="protocolo"><span>Número do pedido</span><strong id="protocolo-numero">—</strong></div>
+      <a class="link-acompanhar" id="link-acompanhar" href="acompanhar.html">Acompanhar este pedido →</a>
+    </section>
+    <p class="voltar"><a href="./">← Registrar um problema no bairro</a></p>
+  </main>
+  <footer class="rodape">
+    <img class="rodape__bandeira" src="assets/bandeira-americana.png" alt="Bandeira de Americana" width="56" height="36">
+    <p>Gabinete do Vereador <strong>Lucas Leoncine</strong> · Câmara Municipal de Americana</p>
+  </footer>
+  <script src="config.js"></script>
+  <script src="agenda.js"></script>
+</body>
+</html>

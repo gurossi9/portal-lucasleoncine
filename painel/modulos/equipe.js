@@ -167,6 +167,12 @@
     "usuario.senha_redefinida": "Redefiniu a senha de membro", "usuario.2fa_redefinido": "Redefiniu o 2 etapas de membro",
     "permissoes.alterar": "Alterou permissões", "demanda.situacao": "Mudou a situação da demanda", "demandas.exportar": "Exportou relatório",
     "indicacao.texto": "Editou o texto da Indicação", "indicacao.ia": "Pediu redação por IA", "sistema.limpar_demonstracao": "Apagou os dados de demonstração",
+    "demanda.criar": "Registrou demanda", "demanda.editar": "Editou demanda", "demanda.foto_removida": "Removeu foto de demanda", "demanda.mensagem": "Avisou munícipe pelo WhatsApp",
+    "municipe.criar": "Cadastrou munícipe", "municipe.editar": "Editou munícipe", "municipe.anonimizar": "Apagou dados pessoais (LGPD)",
+    "municipes.exportar": "Exportou munícipes", "municipes.importar": "Importou planilha de munícipes",
+    "cadastro.tipo_criar": "Criou tipo de demanda", "cadastro.tipo_editar": "Editou tipo de demanda", "cadastro.orgao_criar": "Criou órgão", "cadastro.orgao_editar": "Editou órgão",
+    "pedido_agenda.editar": "Atualizou pedido de agenda", "pedido_agenda.mensagem": "Respondeu pedido de agenda pelo WhatsApp",
+    "mandato.gabinete": "Editou dados do gabinete", "mandato.modelos": "Editou modelos de mensagem",
   };
 
   function resumo(l) {

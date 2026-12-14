@@ -94,7 +94,12 @@ function proximoProtocolo() {
 /** Tipo de demanda a partir da categoria do formulário (ou "Outros"). */
 function tipoDaCategoria(categoria) {
   return db.prepare("SELECT * FROM tipos_demanda WHERE categoria = ? ORDER BY ativo DESC, id LIMIT 1").get(categoria)
-    || db.prepare("SELECT * FROM tipos_demanda WHERE categoria = 'outros' ORDER BY id LIMIT 1");
+    || db.prepare("SELECT * FROM tipos_demanda WHERE categoria = 'outros' ORDER BY id LIMIT 1").get();
+}
+/** Assunto escolhido no formulário: vale só se for um tipo ativo da mesma categoria; senão, o tipo padrão da categoria. */
+function tipoDoFormulario(categoria, tipoId) {
+  const t = /^\d+$/.test(String(tipoId || "")) ? db.prepare("SELECT * FROM tipos_demanda WHERE id = ? AND ativo = 1").get(Number(tipoId)) : null;
+  return t && t.categoria === categoria ? t : tipoDaCategoria(categoria);
 }
 
 const enfileirar = (id, tipo, payload = null) =>
@@ -119,14 +124,14 @@ async function criarDemanda(fd, ipHash) {
   const id = transacao(() => {
     protocolo = proximoProtocolo();
     foto = salvarFoto(arquivoFoto, protocolo);
-    const tipo = tipoDaCategoria(d.categoria);
+    const tipo = tipoDoFormulario(d.categoria, fd.get("tipo_id"));
     const municipeId = require("./municipes").doFormulario(d);
     const r = db.prepare(`INSERT INTO demandas (protocolo, nome, whatsapp, email, bairro, bairro_fora_lista, logradouro, categoria,
                            descricao, latitude, longitude, foto_arquivo, consentimento_em, ip_hash, demo,
                            titulo, municipe_id, tipo_id, orgao_id, origem, prioridade, etapa)
                           VALUES (?,?,?,?,?,?,?,?,?,?,?,?, strftime('%Y-%m-%dT%H:%M:%fZ','now'), ?, ?, ?,?,?,?, 'formulario', 'media', 'recebido')`)
       .run(protocolo, d.nome, d.whatsapp, d.email, d.bairro, d.bairro_fora_lista, d.logradouro, d.categoria,
-           d.descricao, d.latitude, d.longitude, foto, ipHash, modoDemonstracao() ? 1 : 0,
+           d.descricao, d.latitude, d.longitude, foto, ipHash ?? null, modoDemonstracao() ? 1 : 0,
            `${tipo?.nome || CATEGORIAS[d.categoria]?.nome} — ${d.logradouro}`.slice(0, 140), municipeId, tipo?.id ?? null, tipo?.orgao_id ?? null);
     const id = Number(r.lastInsertRowid);
     registrar(id, { etapa: "recebido", nota: "Registrada pelo portal", usuario: "portal" });

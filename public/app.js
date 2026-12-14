@@ -56,6 +56,22 @@
     });
   }
 
+  /* ---------------- Assuntos (tipos de demanda cadastrados pelo gabinete) ---------------- */
+  // Só aparece quando a categoria tem mais de um assunto. Se a lista não carregar, o formulário segue normal.
+  let assuntos = null;
+  async function mostrarAssuntos(categoria) {
+    const campo = $("#campo-assunto"), sel = $("#assunto");
+    if (assuntos === null) {
+      try { const r = await fetch("/api/assuntos"); assuntos = r.ok ? (await r.json()).assuntos : []; } catch (_) { assuntos = []; }
+    }
+    const lista = assuntos.filter((a) => a.categoria === categoria);
+    if (categoria !== categoriaSelecionada) return; // trocou de categoria enquanto carregava
+    sel.innerHTML = "";
+    sel.add(new Option("Não sei / outro assunto", ""));
+    lista.forEach((a) => sel.add(new Option(a.nome, a.id)));
+    campo.hidden = lista.length < 2;
+  }
+
   /* ---------------- Máscara e validação do WhatsApp ---------------- */
   function soDigitos(v) { return (v || "").replace(/\D/g, ""); }
   function mascaraTelefone(v) {
@@ -197,6 +213,7 @@
     fd.append("bairro_fora_lista", form.elements.bairro.value === "__outro" ? "1" : "0");
     fd.append("logradouro", form.elements.logradouro.value.trim());
     fd.append("categoria", categoriaSelecionada);
+    if (!$("#campo-assunto").hidden && form.elements.tipo_id.value) fd.append("tipo_id", form.elements.tipo_id.value);
     fd.append("descricao", form.elements.descricao.value.trim());
     fd.append("latitude", form.elements.latitude.value);
     fd.append("longitude", form.elements.longitude.value);
@@ -255,6 +272,7 @@
   function novaDemanda() {
     form.reset();
     categoriaSelecionada = "";
+    $("#campo-assunto").hidden = true;
     document.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-checked", "false"));
     document.querySelectorAll(".valido,.invalido").forEach((el) => el.classList.remove("valido", "invalido"));
     limparFoto();
@@ -304,6 +322,7 @@
       chip.setAttribute("aria-checked", "true"); chip.tabIndex = 0;
       categoriaSelecionada = chip.dataset.valor;
       validar("categoria"); atualizarProgresso();
+      mostrarAssuntos(categoriaSelecionada);
     };
     grupo.addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (c) selecionar(c); });
     grupo.addEventListener("keydown", (e) => {

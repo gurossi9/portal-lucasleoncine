@@ -59,6 +59,14 @@ const PESSOAS = [
   ["Camila Furlan", "Jardim São Paulo", 40, ["esporte"]], ["Diego Arruda", "Cidade Jardim", 90, []],
 ];
 
+// [munícipe (posição), tipo, assunto, detalhes, bairro, local, data preferida (dias), período, situação, agendado (dias), resposta, recebido há (dias)]
+const PEDIDOS = [
+  [0, "visita", "Visita à praça do bairro", "Os moradores querem mostrar a situação dos brinquedos e da iluminação.", "Cidade Jardim", "Praça Comendador Müller", 6, "tarde", "novo", null, null, 1],
+  [2, "reuniao", "Reunião sobre a creche do bairro", "Somos 5 mães da associação; gostaríamos de conversar sobre vagas.", "Jardim São Paulo", null, 4, "manha", "em_analise", null, null, 3],
+  [4, "evento", "Convite: festa junina da escola", "Festa beneficente da EMEF, gostaríamos da presença do vereador.", "São Vito", "EMEF do bairro", 12, "noite", "agendado", 12, "Confirmado: o vereador passa às 19h.", 6],
+  [6, "reuniao", "Conversar sobre trânsito na avenida", null, "Praia Azul", null, null, "qualquer", "recusado", null, "Nesta semana a agenda está cheia; a assessora Ana vai ligar para atender.", 9],
+];
+
 function popularSeVazio() {
   if (!modoDemonstracao()) return 0;
   if (db.prepare("SELECT COUNT(*) n FROM demandas").get().n > 0) return 0;
@@ -103,6 +111,17 @@ function popularSeVazio() {
       const aniv = dataMais(diasAniv).slice(5);
       insMun.run(nome, "551990001" + String(10 + i).padStart(4, "0"), null, bairro, `${aniv === "02-29" ? 1960 : 1955 + i * 6}-${aniv}`, JSON.stringify(etiquetas), "reuniao", null, iso(agora - (60 - i) * DIA));
     });
+  });
+  // Pedidos de agenda de exemplo (página pública "Pedir agenda")
+  const insPed = db.prepare(`INSERT INTO pedidos_agenda (protocolo, nome, telefone, municipe_id, tipo, assunto, descricao, bairro, endereco, data_preferida,
+                               periodo, situacao, data_agendada, resposta, consentimento_em, demo, criado_em, atualizado_em, tratado_em)
+                             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?)`);
+  PEDIDOS.forEach(([pessoa, tipo, assunto, descricao, bairro, endereco, diasPref, periodo, situacao, diasAgenda, resposta, diasAtras], i) => {
+    const m = db.prepare("SELECT id, nome, telefone FROM municipes WHERE demo = 1 ORDER BY id LIMIT 1 OFFSET ?").get(pessoa);
+    const criado = iso(agora - diasAtras * DIA);
+    insPed.run(`AG-${anoBrasilia()}-${String(proximoNumero("pedido_agenda", anoBrasilia())).padStart(6, "0")}`, m.nome, m.telefone, m.id, tipo, assunto, descricao, bairro, endereco,
+      diasPref === null ? null : dataMais(diasPref), periodo, situacao, diasAgenda === null ? null : `${dataMais(diasAgenda)}T${i % 2 ? "15" : "10"}:00`,
+      resposta, criado, criado, criado, situacao === "novo" ? null : iso(agora - (diasAtras - 1) * DIA));
   });
   console.log(`[demonstração] ${EXEMPLOS.length} demandas e ${EXEMPLOS.length + PESSOAS.length} munícipes fictícios criados (DADOS_DEMONSTRACAO=1).`);
   return EXEMPLOS.length;

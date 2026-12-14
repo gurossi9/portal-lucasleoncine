@@ -210,8 +210,11 @@ const demandaBase = {
     r = await fetch(`${base}/api/protocolo/${d1.protocolo}?final=0000`);
     assert.equal(r.status, 404); ok("consulta com dígitos errados não revela nada");
     const pub = await (await fetch(`${base}/api/protocolo/${d1.protocolo}?final=7766`)).json();
-    assert.equal(pub.status, "Indicação protocolada"); assert.equal(pub.historico.length, 2); assert.equal(pub.nome, undefined);
-    ok("consulta pública mostra situação e histórico, sem dados pessoais");
+    assert.equal(pub.status, "Encaminhado ao órgão"); assert.equal(pub.etapa, "encaminhado"); assert.equal(pub.numero_indicacao, "1234/2026");
+    assert.deepEqual(pub.etapas.map((e) => e.nome), ["Recebido", "Em análise", "Encaminhado ao órgão", "Concluído"]);
+    assert.equal(pub.historico.length, 2); assert.equal(pub.nome, undefined); assert.equal(pub.responsavel_nome, undefined);
+    assert.ok(!JSON.stringify(pub).includes(pub.whatsapp || "5519"), "nada de telefone");
+    ok("consulta pública mostra as 4 etapas públicas e o histórico, sem dados pessoais nem internos");
 
     // 8. Login: bloqueia depois de 10 senhas erradas, inclusive para a senha certa
     let tentativas = 0, st = 401; // testes anteriores já usaram algumas tentativas erradas

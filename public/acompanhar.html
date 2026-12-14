@@ -16,7 +16,7 @@
     <div class="hero__inner">
       <p class="hero__cargo">Vereador · Americana/SP</p>
       <h1 class="hero__titulo">Acompanhe sua <strong>demanda</strong></h1>
-      <p class="hero__sub">Digite o número do protocolo e os 4 últimos dígitos do WhatsApp usado no cadastro.</p>
+      <p class="hero__sub">Digite o número do protocolo e os 4 últimos dígitos do WhatsApp usado no cadastro. Vale para demandas (LL-…) e pedidos de agenda (AG-…).</p>
     </div>
   </header>
   <main class="wrap">
@@ -38,11 +38,12 @@
     <section class="card resultado" id="resultado" hidden aria-live="polite">
       <p class="resultado__rotulo">Protocolo</p>
       <h2 id="r-protocolo"></h2>
-      <p class="resultado__status"><span id="r-status"></span></p>
+      <p class="resultado__status"><span id="r-status"></span> <small id="r-resultado"></small></p>
+      <ol class="etapas-publicas" id="r-etapas" aria-label="Etapas do pedido"></ol>
       <dl class="resultado__dados" id="r-dados"></dl>
       <ol class="linha-tempo" id="r-historico"></ol>
     </section>
-    <p class="voltar"><a href="./">← Registrar nova demanda</a></p>
+    <p class="voltar"><a href="./">← Registrar nova demanda</a> · <a href="agenda.html">Pedir agenda</a></p>
   </main>
   <footer class="rodape">
     <img class="rodape__bandeira" src="assets/bandeira-americana.png" alt="Bandeira de Americana" width="56" height="36">

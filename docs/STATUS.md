@@ -21,6 +21,26 @@ Gabinete do Vereador **Lucas Leoncine** — Câmara Municipal de Americana/SP
 | 12. Limão mais escuro + fundos com textura | ✅ Concluída (16/11/2026) — `public/styles.css`, `painel/painel.css`, demonstração publicada |
 | Testes automáticos | ✅ `npm run teste` 32/32 · `npm run teste:ia` 7/7 |
 
+## Plataforma do gabinete — Fase 3: público (14/12/2026, branch `plataforma-gestao`, ainda NÃO está no main)
+- **Formulário do cidadão**: quando a categoria tem mais de um assunto cadastrado (Tipos de demanda), aparece o campo
+  opcional "Assunto". Já tinha foto, bairro, aceite de privacidade e proteção contra spam (limite por IP + campo isca).
+  A demanda entra como origem "Formulário online", etapa Recebido, ligada ao munícipe.
+- **Acompanhamento**: barra com as 4 etapas públicas (Recebido / Em análise / Encaminhado ao órgão / Concluído) e o
+  resultado ("Pedido atendido" ou "encerrado sem atendimento"). Nada interno aparece (responsável, órgão, notas).
+  Links antigos continuam valendo.
+- **Pedir agenda** (`/agenda.html`, página pública nova): reunião no gabinete, visita ao bairro, convite para evento.
+  Número próprio **AG-AAAA-NNNNNN** (não consome número de demanda), consultável na mesma página de acompanhamento.
+  Liga ao munícipe pelo telefone, avisa no sino quem edita a Agenda, limite de 5 pedidos/hora por IP. Migração 005.
+- **Agenda → Pedidos** (`#/agenda`): lista com contadores, ficha do pedido com situação (Novo, Em análise, Agendado,
+  Não foi possível agendar, Cancelado), data/hora combinada, responsável, resposta e observação interna; "Responder
+  pelo WhatsApp" com texto pronto. O calendário com Google Agenda é a fase 5.
+- **Dados do mandato** (`#/mandato`): partido, legislatura, contatos e horário do gabinete; etapas; atalho para tipos
+  e órgãos; **QR Codes** do formulário, da agenda e do acompanhamento (copiar link, baixar SVG, imprimir cartaz A4);
+  **modelos de mensagem do WhatsApp editáveis** (voltar ao padrão a qualquer momento). Tudo auditado.
+- Testes: `npm run teste` todos ✅ e `npm run teste:unidade` 37/37 (+ pedidos AG, sem duplicar, validações, consulta
+  pública sem dados internos, assunto do formulário).
+- Pendente: no Render, conferir `URL_PUBLICA` (o QR Code usa esse endereço). Foto/brasão e modelos de documento: fase 4.
+
 ## Plataforma do gabinete — Fase 2: demandas e munícipes (14/12/2026, branch `plataforma-gestao`, ainda NÃO está no main)
 - **Migração 004** (preserva tudo): cria munícipes (um por telefone das demandas antigas, sem duplicar), tipos de demanda
   (10, um por categoria) e órgãos (9 da Prefeitura de Americana); cada demanda antiga ganha etapa (pelo status), título,

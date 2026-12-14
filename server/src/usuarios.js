@@ -189,10 +189,11 @@ function garantirUsuariosIniciais() {
   const ins = db.prepare("INSERT INTO usuarios (nome, login, senha_hash, perfil, deve_trocar_senha, demo) VALUES (?,?,?,?,?,?)");
   const criados = [];
   transacao(() => {
-    ins.run(`${config.vereador.cargo} ${config.vereador.nome}`, config.painel.usuario.toLowerCase(), hash, "titular", demo ? 0 : 1, demo ? 1 : 0);
+    // demonstração: a equipe de exemplo usa os nomes do gabinete (o login continua sendo o do perfil)
+    ins.run(demo ? "Lucas" : `${config.vereador.cargo} ${config.vereador.nome}`, config.painel.usuario.toLowerCase(), hash, "titular", demo ? 0 : 1, demo ? 1 : 0);
     criados.push(config.painel.usuario);
-    if (demo) for (const [login, nome, perfil] of [["chefe", "Chefe de Gabinete (exemplo)", "chefe"],
-      ["assessor", "Assessor (exemplo)", "assessor"], ["recepcao", "Recepção (exemplo)", "recepcao"]]) {
+    if (demo) for (const [login, nome, perfil] of [["chefe", "Gabriel", "chefe"],
+      ["assessor", "Bruno", "assessor"], ["assessor2", "Junior", "assessor"], ["recepcao", "Helo (estagiária)", "recepcao"]]) {
       if (login === config.painel.usuario.toLowerCase()) continue;
       ins.run(nome, login, hash, perfil, 0, 1); criados.push(login);
     }

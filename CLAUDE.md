@@ -78,7 +78,7 @@ Situação detalhada e histórico: `docs/STATUS.md`. Tudo em **português do Bra
    `modulos/eleicoes.js`, link `#menu-suporte` no rodapé): Eleições só estrutura, `pode` nega tudo com `MODULO_ELEICOES` desligado;
    chamados de suporte (dono vê os seus, `suporte editar` vê todos e responde; avisos; e-mail opcional `SUPORTE_EMAIL`);
    **todo link de WhatsApp sai de `CanalMensagem`** (`preparar`, `conversa`; `CANAL_MENSAGEM=oficial` reservado) — testado em `fase13.test.js`.
-Todas as 13 fases estão no branch `plataforma-gestao`; ir para o `main` depende de autorização do usuário.
+Todas as 13 fases estão no `main` (publicado no Render em 14/12/2026, com autorização do usuário).
 
 ## Arquitetura (servidor `server/src/`)
 - `db.js` abre o banco → `esquema-base.js` (esquema original congelado) → `migracoes.js` (aplica `server/migracoes/`).
@@ -112,5 +112,6 @@ Todas as 13 fases estão no branch `plataforma-gestao`; ir para o `main` depende
 
 ## Render (produção de demonstração)
 Serviço `portal-lucasleoncine` (srv-dbtfu7gae00c73damvr0), plano gratuito, disco apagado a cada reinício.
-`DADOS_DEMONSTRACAO=1` → login `gabinete` / senha do `PAINEL_SENHA`; usuários de exemplo `chefe`, `assessor`, `recepcao`
-com a mesma senha; 2FA do Titular dispensado só nesse modo.
+`DADOS_DEMONSTRACAO=1` → Titular com login do `PAINEL_USUARIO` (no Render: `vereador`, nome "Lucas") / senha do `PAINEL_SENHA`;
+equipe de exemplo com a mesma senha: `chefe` (Gabriel), `assessor` (Bruno), `assessor2` (Junior), `recepcao` (Helo, estagiária,
+perfil Recepção); 2FA do Titular dispensado só nesse modo.

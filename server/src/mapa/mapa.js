@@ -2,7 +2,7 @@
 /**
  * Fase 7: dados do mapa do mandato.
  *   garantirBairros()        lista de bairros = a do formulário (public/config.js) + os que aparecem nos cadastros;
- *   dados(usuario, filtros)  camadas (demandas, munícipes, lideranças), bairros com resumo e "sem demanda recente";
+ *   dados(usuario, filtros)  camadas (demandas, munícipes, lideranças, emendas), bairros com resumo e "sem demanda recente";
  *   bairrosGeojson()         polígonos importados;
  *   importarBairros(geojson) importa o arquivo oficial de bairros (GeoJSON em graus, WGS84).
  * Cada camada só vai para quem tem permissão no módulo correspondente.
@@ -16,6 +16,7 @@ const C = require("../configuracoes");
 const { pode } = require("../permissoes");
 const { CATEGORIAS, ETAPAS, nomeEtapa } = require("../catalogo");
 const G = require("./geocodificador");
+const EM = require("../emendas");
 
 const erro = (status, msg, extra) => Object.assign(new Error(msg), { status }, extra);
 const chave = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -60,6 +61,7 @@ function dados(usuario, q = {}) {
   const dias = Math.min(Math.max(parseInt(q.dias) || cfg.dias_sem_demanda, 7), 3650);
   const f = filtrosDemandas(q);
   const veDemandas = pode(usuario, "demandas", "ver"), veMunicipes = pode(usuario, "municipes", "ver"), veLiderancas = pode(usuario, "liderancas", "ver");
+  const veEmendas = pode(usuario, "emendas", "ver");
 
   const demandas = veDemandas ? db.prepare(`SELECT d.protocolo, d.titulo, d.categoria, d.etapa, d.prioridade, d.bairro, d.latitude, d.longitude,
         d.geo_origem, d.criado_em, t.nome tipo
@@ -69,6 +71,9 @@ function dados(usuario, q = {}) {
       WHERE anonimizado_em IS NULL AND latitude IS NOT NULL`).all() : [];
   const liderancas = veLiderancas ? db.prepare(`SELECT l.id, l.nome, l.bairro, l.regioes, l.latitude, l.longitude,
       (SELECT COUNT(*) FROM municipes m WHERE m.indicado_por_lideranca_id = l.id) trazidos FROM liderancas l WHERE l.ativo = 1`).all() : [];
+
+  const emendas = veEmendas ? db.prepare(`SELECT id, numero, ano, objeto, area, bairro, status, valor_indicado, valor_pago, latitude, longitude, geo_origem
+      FROM emendas ORDER BY ano DESC, id DESC`).all() : [];
 
   // ---- bairros: resumo, posição e "sem demanda recente" ----
   const limiteRecente = new Date(Date.now() - dias * 864e5).toISOString();
@@ -94,6 +99,11 @@ function dados(usuario, q = {}) {
     const nomes = new Set([l.bairro, ...JSON.parse(l.regioes || "[]")].filter(Boolean).map(chave));
     for (const k of nomes) { if (!porBairro.has(k)) doBairro(k); porBairro.get(k).liderancas++; }
   }
+  for (const e of emendas) {
+    if (!String(e.bairro || "").trim()) continue;
+    const b = doBairro(e.bairro);
+    b.emendas = (b.emendas || 0) + 1; b.emendas_valor = (b.emendas_valor || 0) + e.valor_indicado;
+  }
   if (!veDemandas) for (const b of porBairro.values()) Object.assign(b, { total: null, resolvidas: null, abertas: null, pontos: [] });
 
   const bairros = db.prepare("SELECT id, nome, latitude, longitude, posicao_origem, poligono IS NOT NULL tem_poligono FROM bairros ORDER BY nome COLLATE NOCASE").all()
@@ -105,7 +115,8 @@ function dados(usuario, q = {}) {
         lat = r.pontos.reduce((s, p) => s + p[0], 0) / r.pontos.length; lng = r.pontos.reduce((s, p) => s + p[1], 0) / r.pontos.length; origem = "pontos";
       }
       return { id: b.id, nome: b.nome, latitude: lat, longitude: lng, posicao_origem: origem, tem_poligono: !!b.tem_poligono,
-        total: r.total, resolvidas: r.resolvidas, abertas: r.abertas, liderancas: veLiderancas ? r.liderancas : null, emendas: null,
+        total: r.total, resolvidas: r.resolvidas, abertas: r.abertas, liderancas: veLiderancas ? r.liderancas : null,
+        emendas: veEmendas ? r.emendas || 0 : null, emendas_valor: veEmendas ? (r.emendas_valor || 0) / 100 : null,
         ultima_demanda: veDemandas ? r.ultima : null, sem_demanda_recente: veDemandas ? !r.ultima || r.ultima < limiteRecente : null };
     });
 
@@ -114,13 +125,17 @@ function dados(usuario, q = {}) {
     dias_sem_demanda: dias,
     centro: [-22.7377, -47.3311],
     tiles: { url: config.mapa.painelTiles, credito: config.mapa.painelCredito },
-    camadas: { demandas: veDemandas, municipes: veMunicipes, liderancas: veLiderancas, emendas: false },
+    camadas: { demandas: veDemandas, municipes: veMunicipes, liderancas: veLiderancas, emendas: veEmendas },
     demandas: demandas.filter(ponto).map((d) => ({ protocolo: d.protocolo, titulo: d.titulo || CATEGORIAS[d.categoria]?.nome, tipo: d.tipo || CATEGORIAS[d.categoria]?.nome,
       etapa: d.etapa, etapa_nome: nomeEtapa(d.etapa), prioridade: d.prioridade, bairro: d.bairro, criado_em: d.criado_em,
       lat: d.latitude, lng: d.longitude, aproximado: d.geo_origem === "geocodificado" })),
     demandas_sem_ponto: demandas.filter((d) => !ponto(d)).length,
     municipes: municipes.map((m) => ({ id: m.id, nome: m.nome, bairro: m.bairro, lat: m.latitude, lng: m.longitude, aproximado: m.geo_origem === "geocodificado" })),
     liderancas: liderancas.filter(ponto).map((l) => ({ id: l.id, nome: l.nome, bairro: l.bairro, regioes: JSON.parse(l.regioes || "[]"), trazidos: l.trazidos, lat: l.latitude, lng: l.longitude })),
+    emendas: emendas.filter(ponto).map((e) => ({ id: e.id, rotulo: e.numero ? `Emenda nº ${e.numero}/${e.ano}` : `Emenda de ${e.ano}`, objeto: e.objeto,
+      area: e.area, area_nome: EM.AREAS[e.area] || e.area, bairro: e.bairro, status: e.status, status_nome: EM.STATUS[e.status]?.nome || e.status,
+      valor: e.valor_indicado / 100, pago: e.valor_pago / 100, lat: e.latitude, lng: e.longitude, aproximado: e.geo_origem === "geocodificado" })),
+    emendas_sem_ponto: emendas.filter((e) => !ponto(e)).length,
     bairros,
     geocodificacao: (() => { const p = G.pendentes(300); const b = p.filter((x) => x.tabela === "bairros").length;
       return { ligada: !!config.mapa.geocodificar, pendentes: p.length, enderecos: p.length - b, bairros: b }; })(),

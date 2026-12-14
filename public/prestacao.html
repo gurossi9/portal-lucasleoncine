@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Prestação de contas | Vereador Lucas Leoncine</title>
+  <meta name="description" content="O que o mandato do Vereador Lucas Leoncine fez: demandas resolvidas, bairros atendidos, proposições e emendas.">
+  <meta name="theme-color" content="#012355">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/painel/vendor/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="hero hero--curto">
+    <div class="hero__grid" aria-hidden="true"></div>
+    <div class="hero__inner">
+      <p class="hero__cargo">Vereador · Americana/SP</p>
+      <h1 class="hero__titulo">Prestação de <strong>contas</strong></h1>
+      <p class="hero__sub" id="pp-sub">O trabalho do mandato em números: demandas dos bairros, proposições na Câmara e emendas.</p>
+    </div>
+  </header>
+  <main class="wrap wrap--largo">
+    <section class="card pp-card" aria-live="polite">
+      <div class="pp-periodos" role="group" aria-label="Período" id="pp-periodos"></div>
+      <p class="pp-rotulo" id="pp-rotulo">Carregando…</p>
+      <div id="pp-corpo"></div>
+    </section>
+    <p class="voltar"><a href="./">← Registrar um problema no bairro</a></p>
+  </main>
+  <footer class="rodape">
+    <img class="rodape__bandeira" src="assets/bandeira-americana.png" alt="Bandeira de Americana" width="56" height="36">
+    <p>Gabinete do Vereador <strong>Lucas Leoncine</strong> · Câmara Municipal de Americana</p>
+    <p>Números agregados do sistema do gabinete. Nenhum dado pessoal de quem procurou o gabinete é mostrado nesta página.</p>
+  </footer>
+  <script src="/painel/vendor/leaflet.js"></script>
+  <script src="prestacao.js"></script>
+</body>
+</html>

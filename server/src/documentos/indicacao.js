@@ -198,7 +198,7 @@ async function converterPdf(docx) {
   ], { timeout: 120000 }));
   filaPdf = tarefa.catch(() => {});
   await tarefa;
-  const pdf = docx.replace(/\.docx$/, ".pdf");
+  const pdf = path.join(path.dirname(docx), path.parse(docx).name + ".pdf"); // .docx ou .html (prestação de contas)
   if (!fs.existsSync(pdf)) throw new Error("LibreOffice não gerou o PDF.");
   return pdf;
 }

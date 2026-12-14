@@ -21,6 +21,22 @@ Gabinete do Vereador **Lucas Leoncine** — Câmara Municipal de Americana/SP
 | 12. Limão mais escuro + fundos com textura | ✅ Concluída (16/11/2026) — `public/styles.css`, `painel/painel.css`, demonstração publicada |
 | Testes automáticos | ✅ `npm run teste` 32/32 · `npm run teste:ia` 7/7 |
 
+## Plataforma do gabinete — Fase 10: Emendas e Prestação de contas (14/12/2026, branch `plataforma-gestao`, ainda NÃO está no main)
+- **Emendas** (menu Prestação de contas › aba Emendas): cadastro com número, ano, objeto, órgão, beneficiário, área, bairro/local,
+  valores indicado/empenhado/pago e status (Indicada → Aprovada → Empenhada → Paga → Entregue), com histórico de cada mudança.
+  Cards: total destinado, já pago (% do total), entregues e bairros atendidos. Filtros por ano, status, área, bairro e busca; CSV.
+  Botão "Marcar como <próximo status>" na ficha. Migração `011_emendas.js`.
+- **Mapa**: camada "Emendas" ligada (ícone R$ colorido pelo status); ao clicar num bairro aparecem as emendas e o valor, com link
+  para a lista filtrada. Emenda com endereço entra na localização automática (como demandas e lideranças).
+- **Prestação de contas** (`#/prestacao`): período (30 dias, 90 dias, este ano, mandato, datas livres); destaque de demandas resolvidas
+  com %, registradas, munícipes atendidos, bairros alcançados, tempo médio, proposições (situação oficial da Câmara; sem importação,
+  documentos protocolados), compromissos cumpridos, emendas e presença; gráfico mês a mês (registradas x resolvidas); mapa "onde o
+  mandato atuou"; tabela por bairro e destaques. **Exportar PDF** (e Word).
+- **Página pública** `/prestacao.html`: desligada até alguém com permissão clicar em "Publicar página". Só números agregados; nenhum
+  nome, telefone, endereço, protocolo ou texto de demanda; bairro com 1–2 demandas aparece como "1 a 2"; moções/homenagens fora dos destaques.
+- Variável nova: `MANDATO_INICIO` (padrão 2025-01-01).
+- Testes: `testes/fase10.test.js` (9 testes; inclui varredura do JSON público contra dados pessoais). Unidade 88/88; `npm run teste` passou.
+
 ## Plataforma do gabinete — Fase 9: Na Câmara (14/12/2026, branch `plataforma-gestao`, ainda NÃO está no main)
 
 **Investigação da fonte**: a Câmara de Americana **não usa o SAPL**; usa o **SISCAM** (SINO Informática), em

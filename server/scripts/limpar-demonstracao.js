@@ -30,10 +30,11 @@ const reais = db.prepare("SELECT COUNT(*) n FROM demandas WHERE demo = 0").get()
 const compromissos = db.prepare("SELECT COUNT(*) n FROM compromissos WHERE demo = 1").get().n;
 const liderancas = db.prepare("SELECT COUNT(*) n FROM liderancas WHERE demo = 1").get().n;
 const paginas = db.prepare("SELECT COUNT(*) n FROM planner_paginas WHERE demo = 1").get().n;
+const emendas = db.prepare("SELECT COUNT(*) n FROM emendas WHERE demo = 1").get().n;
 const documentos = db.prepare("SELECT id, arquivo_docx, arquivo_pdf FROM documentos WHERE demo = 1").all();
 const tiposDocReais = new Set(db.prepare("SELECT DISTINCT tipo FROM documentos WHERE demo = 0").all().map((r) => r.tipo));
 
-console.log(`Demandas de demonstração: ${demandas.length} · munícipes: ${municipes} · pedidos de agenda: ${pedidos} · documentos: ${documentos.length} · compromissos: ${compromissos} · lideranças: ${liderancas} · páginas do planner: ${paginas} · usuários de demonstração: ${usuarios.length} (${usuarios.map((u) => u.login).join(", ") || "nenhum"})`);
+console.log(`Demandas de demonstração: ${demandas.length} · munícipes: ${municipes} · pedidos de agenda: ${pedidos} · documentos: ${documentos.length} · compromissos: ${compromissos} · lideranças: ${liderancas} · páginas do planner: ${paginas} · emendas: ${emendas} · usuários de demonstração: ${usuarios.length} (${usuarios.map((u) => u.login).join(", ") || "nenhum"})`);
 console.log(`Demandas reais (não serão tocadas): ${reais}`);
 if (!confirmar) { console.log("\nNada foi apagado. Para apagar, rode de novo com --confirmar."); process.exit(0); }
 
@@ -55,6 +56,7 @@ transacao(() => {
   // lideranças de demonstração: munícipes reais que elas "trouxeram" (não deveria haver) só perdem o vínculo
   db.prepare("UPDATE municipes SET indicado_por_lideranca_id = NULL WHERE indicado_por_lideranca_id IN (SELECT id FROM liderancas WHERE demo = 1)").run();
   db.prepare("DELETE FROM liderancas WHERE demo = 1").run();
+  db.prepare("DELETE FROM emendas WHERE demo = 1").run(); // histórico sai junto (ON DELETE CASCADE)
   db.prepare("UPDATE liderancas SET municipe_id = NULL WHERE municipe_id IN (SELECT id FROM municipes WHERE demo = 1)").run();
   db.prepare("DELETE FROM municipes WHERE demo = 1").run();
   db.prepare("DELETE FROM sessoes WHERE usuario_id IN (SELECT id FROM usuarios WHERE demo = 1)").run();

@@ -3,7 +3,7 @@
    O Leaflet (vendor/) só é carregado ao abrir o mapa. */
 (function () {
   "use strict";
-  const { $, esc, fmt, dataBR, debounce, api, post, toast } = Painel;
+  const { $, esc, fmt, brl, dataBR, debounce, api, post, toast } = Painel;
   const ler = (k, p) => { try { return JSON.parse(localStorage.getItem("mapa." + k)) ?? p; } catch { return p; } };
   const gravar = (k, v) => { try { localStorage.setItem("mapa." + k, JSON.stringify(v)); } catch { /* sem armazenamento */ } };
 
@@ -30,7 +30,7 @@
   const cor = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim() || "#0a4fd6";
   const CAMADAS = [
     ["demandas", "Demandas", true], ["calor", "Mapa de calor", false], ["municipes", "Munícipes", false],
-    ["liderancas", "Lideranças", true], ["semRecente", "Bairros sem demanda recente", true], ["emendas", "Emendas", false],
+    ["liderancas", "Lideranças", true], ["semRecente", "Bairros sem demanda recente", true], ["emendas", "Emendas", true],
   ];
 
   /* ----------------------------- Tela do mapa ----------------------------- */
@@ -47,8 +47,7 @@
         <label>Sem demanda há (dias)<input type="number" id="mf-dias" min="7" max="3650" step="1"></label>
       </section>
       <div class="mapa-camadas" role="group" aria-label="Camadas">${CAMADAS.map(([k, nome]) =>
-        `<label class="inline${k === "emendas" ? " desligado" : ""}"${k === "emendas" ? ' title="Chega com o módulo Prestação de contas (emendas)"' : ""}>
-          <input type="checkbox" data-camada="${k}" ${camadas[k] && k !== "emendas" ? "checked" : ""} ${k === "emendas" ? "disabled" : ""}> ${nome}${k === "emendas" ? " <small>(em breve)</small>" : ""}</label>`).join("")}</div>
+        `<label class="inline"><input type="checkbox" data-camada="${k}" ${camadas[k] ? "checked" : ""}> ${nome}</label>`).join("")}</div>
       <div class="mapa-layout">
         <div class="cartao mapa-cartao"><div id="mapa" class="mapa" role="application" aria-label="Mapa de Americana"></div>
           <div class="mapa-legenda" id="mapa-legenda"></div></div>
@@ -78,7 +77,7 @@
       }
       const L = window.L;
       est.mapa = L.map("mapa", { zoomControl: true, preferCanvas: true, minZoom: 11, maxZoom: 19 }).setView([-22.7377, -47.3311], 13);
-      ["municipio", "bairros", "semRecente", "calor", "demandas", "municipes", "liderancas"].forEach((g) => (est.grupos[g] = L.layerGroup().addTo(est.mapa)));
+      ["municipio", "bairros", "semRecente", "calor", "emendas", "demandas", "municipes", "liderancas"].forEach((g) => (est.grupos[g] = L.layerGroup().addTo(est.mapa)));
       const muni = await api("/api/painel/mapa/municipio.geojson");
       L.geoJSON(muni, { style: { color: cor("--marinho"), weight: 2.5, fill: false, dashArray: "6 4" }, interactive: false }).addTo(est.grupos.municipio);
       est.mapa.fitBounds(L.geoJSON(muni).getBounds(), { padding: [10, 10] });
@@ -98,7 +97,7 @@
       if (!est.tiles) { est.tiles = window.L.tileLayer(d.tiles.url, { attribution: esc(d.tiles.credito) + " · Contorno: IBGE", maxZoom: 19 }).addTo(est.mapa); }
       document.querySelectorAll("[data-camada]").forEach((i) => {
         const k = i.dataset.camada, permitido = k === "calor" ? d.camadas.demandas : k === "semRecente" ? d.camadas.demandas : d.camadas[k];
-        if (k !== "emendas") i.closest("label").hidden = permitido === false;
+        i.closest("label").hidden = permitido === false;
       });
       desenhar(); listaSem(); painelGeo();
       if (est.bairroSel) mostrarBairro(est.bairroSel);
@@ -150,10 +149,19 @@
             <br><small>Trouxe ${fmt.format(l.trazidos)} pessoa(s) ao gabinete</small>`)
           .addTo(est.grupos.liderancas);
 
+      if (camadas.emendas && d.camadas.emendas) for (const e of d.emendas || [])
+        L.marker([e.lat, e.lng], { icon: L.divIcon({ className: `mapa-emenda mapa-emenda--${e.status}`, html: "R$", iconSize: [26, 26], iconAnchor: [13, 13] }), title: e.rotulo })
+          .bindPopup(`<strong>${Painel.pode("emendas") ? `<a href="#/prestacao/emendas/${e.id}">${esc(e.rotulo)}</a>` : esc(e.rotulo)}</strong><br>${esc(e.objeto)}<br>
+            <span class="selo selo--emenda-${esc(e.status)}">${esc(e.status_nome)}</span> <small>${esc(e.area_nome)} · ${brl(e.valor)}</small>
+            ${e.aproximado ? '<br><small class="dica">Ponto aproximado (pelo endereço)</small>' : ""}`)
+          .addTo(est.grupos.emendas);
+
       $("#mapa-legenda").innerHTML = [
         camadas.demandas && d.camadas.demandas ? `<span><i style="background:${cor("--azul")}"></i>Em aberto</span><span><i style="background:#F08A24"></i>Aguardando resposta</span><span><i style="background:${cor("--verde")}"></i>Resolvida</span><span><i class="anel" style="border-color:${cor("--vermelho")}"></i>Urgente</span>` : "",
         camadas.municipes && d.camadas.municipes ? '<span><i style="background:#7C3AED"></i>Munícipe</span>' : "",
         camadas.liderancas && d.camadas.liderancas ? `<span><i style="background:${cor("--lima")};border:2px solid ${cor("--marinho")}"></i>Liderança</span>` : "",
+        camadas.emendas && d.camadas.emendas ? '<span><i class="mapa-emenda-leg"></i>Emenda</span>' : "",
+        camadas.emendas && d.emendas_sem_ponto ? `<span class="dica">${fmt.format(d.emendas_sem_ponto)} emenda(s) sem ponto no mapa</span>` : "",
         camadas.semRecente && d.camadas.demandas ? `<span><i style="background:#F5B300;opacity:.6"></i>Sem demanda há ${d.dias_sem_demanda}+ dias</span>` : "",
         d.demandas_sem_ponto ? `<span class="dica">${fmt.format(d.demandas_sem_ponto)} demanda(s) do filtro sem ponto no mapa</span>` : "",
       ].filter(Boolean).join("");
@@ -184,11 +192,12 @@
           <dt>Resolvidas</dt><dd>${n(b.resolvidas)}</dd>
           <dt>Última demanda</dt><dd>${b.ultima_demanda ? dataBR(b.ultima_demanda) : "—"}</dd>
           <dt>Lideranças</dt><dd>${n(b.liderancas)}${b.liderancas && Painel.pode("liderancas") ? ` <a href="#/mapa/liderancas" data-lid-bairro>ver</a>` : ""}</dd>
-          <dt>Emendas</dt><dd><span class="dica">chega com Prestação de contas</span></dd>
+          <dt>Emendas</dt><dd>${b.emendas == null ? "—" : b.emendas ? `${n(b.emendas)} <small class="dica">(${brl(b.emendas_valor)})</small>${Painel.pode("emendas") ? ` <a href="#/prestacao/emendas" data-em-bairro>ver</a>` : ""}` : "0"}</dd>
         </dl>
         ${b.latitude == null ? '<p class="dica">Ainda sem posição no mapa (importe o contorno dos bairros ou aguarde a localização automática).</p>' : ""}
         ${Painel.pode("demandas") ? `<a class="btn btn--sec" href="#/demandas" data-filtra-bairro>Ver demandas do bairro</a>` : ""}`;
       $("#m-bairro [data-filtra-bairro]")?.addEventListener("click", () => { try { sessionStorage.setItem("demandas.filtro", JSON.stringify({ bairro: b.nome })); } catch { /* ok */ } });
+      $("#m-bairro [data-em-bairro]")?.addEventListener("click", () => { try { sessionStorage.setItem("emendas.filtro", JSON.stringify({ bairro: b.nome })); } catch { /* ok */ } });
       $("#m-bairro [data-lid-bairro]")?.addEventListener("click", (e) => { e.preventDefault(); gravar("lid.bairro", b.nome); location.hash = "#/mapa/liderancas"; });
       if (centralizar && b.latitude != null) est.mapa.setView([b.latitude, b.longitude], b.tem_poligono ? 15 : 15);
     }

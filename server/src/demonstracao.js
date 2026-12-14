@@ -223,7 +223,29 @@ function popularMapaDemo() {
       VALUES (?,?,?,?,?,?, 'demonstracao', 'Exemplo fictício.', 1)`).run(nome, "551990002" + String(10 + trouxe[0]).padStart(4, "0"), bairro, JSON.stringify(regioes), lat, lng).lastInsertRowid;
     for (const i of trouxe) if (muns[i]) db.prepare("UPDATE municipes SET indicado_por_lideranca_id = ? WHERE id = ?").run(id, muns[i].id);
   }
+  // Fase 10: emendas de exemplo (valores em centavos), com ponto perto do bairro
+  const ano = Number(new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }).slice(0, 4));
+  const insE = db.prepare(`INSERT INTO emendas (numero, ano, objeto, beneficiario, area, bairro, latitude, longitude, geo_origem, valor_indicado, valor_empenhado,
+    valor_pago, status, status_em, entregue_em, observacoes, demo) VALUES (?,?,?,?,?,?,?,?, 'demonstracao', ?,?,?,?,?,?, 'Exemplo fictício.', 1)`);
+  const insH = db.prepare("INSERT INTO emendas_historico (emenda_id, status, nota, em) VALUES (?,?,?,?)");
+  for (const [num, a, objeto, benef, area, bairro, ind, emp, pago, status, dias] of EMENDAS) {
+    const [lng, lat] = perto(bairro);
+    const quando = iso(Date.now() - dias * 864e5);
+    const id = insE.run(num, ano + a, objeto, benef, area, bairro, lat, lng, ind * 100, emp * 100, pago * 100, status, quando,
+      status === "entregue" ? quando.slice(0, 10) : null).lastInsertRowid;
+    insH.run(id, "indicada", "Cadastrada", iso(Date.now() - (dias + 90) * 864e5));
+    if (status !== "indicada") insH.run(id, status, null, quando);
+  }
 }
+// [número, ano relativo, objeto, beneficiário, área, bairro, indicado, empenhado, pago (R$), status, dias desde a última mudança]
+const EMENDAS = [
+  ["3", -1, "Reforma da cobertura da quadra da escola estadual do bairro", "E.E. do Jardim São Paulo (exemplo)", "educacao", "Jardim São Paulo", 180000, 180000, 180000, "entregue", 120],
+  ["7", -1, "Equipamentos para a unidade de saúde", "UBS Jardim da Paz (exemplo)", "saude", "Jardim da Paz", 120000, 120000, 120000, "entregue", 60],
+  ["2", 0, "Iluminação em LED da praça e da pista de caminhada", "Secretaria de Obras", "infraestrutura", "São Vito", 250000, 250000, 90000, "paga", 20],
+  ["5", 0, "Aparelhos de academia ao ar livre", "Secretaria de Esportes", "esporte", "Jardim São Paulo", 60000, 60000, 0, "empenhada", 35],
+  ["9", 0, "Castração e atendimento de animais de rua", "Entidade de proteção animal (exemplo)", "meio_ambiente", "Centro", 80000, 0, 0, "aprovada", 15],
+  ["11", 0, "Oficinas culturais para jovens", "Associação cultural (exemplo)", "cultura", "São Vito", 45000, 0, 0, "indicada", 5],
+];
 
 /** Fase 8: páginas de exemplo no Planner (citam munícipes e demandas fictícios; uma data futura vai para a agenda). */
 function popularPlannerDemo() {

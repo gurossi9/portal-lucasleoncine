@@ -8,7 +8,9 @@
   const dataBR = (iso, hora = false) => iso ? new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", ...(hora ? { hour: "2-digit", minute: "2-digit" } : {}) }) : "—";
   const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
-  const Painel = window.Painel = { $, esc, fmt, dataBR, debounce, modulos: {}, eu: null };
+  const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 2 });
+  const brl = (v) => moeda.format(Number(v) || 0);
+  const Painel = window.Painel = { $, esc, fmt, brl, dataBR, debounce, modulos: {}, eu: null };
 
   /* ------------------------------ API ------------------------------ */
   class ErroApi extends Error { constructor(msg, status, corpo) { super(msg); this.status = status; this.corpo = corpo; } }

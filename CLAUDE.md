@@ -55,7 +55,15 @@ Situação detalhada e histórico: `docs/STATUS.md`. Tudo em **português do Bra
    `Documentos/Exportar?tipo=2&id=74…` + HTML do perfil e das sessões). Interface FonteDadosCamara; `CAMARA_FONTE=manual` = só CSV.
    Importação diária (`iniciarAgendador`) + `POST /api/painel/camara/atualizar` (202, segundo plano); `categoria(texto)` mapeia a
    situação; mudanças → `proposicoes_camara_historico` + avisos + feed. Testes com SISCAM falso (`CAMARA_SISCAM_URL`);
-   o `npm run teste` usa `CAMARA_FONTE=manual` (não acessa a internet). 10. Emendas/Prestação de contas. 11. Assistente IA.
+   o `npm run teste` usa `CAMARA_FONTE=manual` (não acessa a internet).
+10. ✅ Emendas e Prestação de contas (migração 011; `emendas.js`, `prestacao.js`, `rotas/emendas.js`; front `modulos/prestacao.js`
+   com abas `#/prestacao` e `#/prestacao/emendas[/id]`; público `public/prestacao.html` + `prestacao.js`): valores em centavos
+   (indicado ≥ empenhado ≥ pago), `emendas_historico` a cada status, `entregue_em` só quando entregue; emendas no mapa (camada e por
+   bairro, permissão `emendas`) e no geocodificador. Prestação: períodos 30d/90d/ano/mandato (`MANDATO_INICIO`)/livre em datas de SP;
+   `demo = 1` só conta no modo demonstração. Página pública só com `prestacao_publica.ativa` (PUT `/api/painel/prestacao/publicacao`),
+   cache 10 min, bairro com < 3 demandas vira "1 a 2", homenagens (moção/título…) fora dos destaques; PDF/Word pelo `planner_docx.py`
+   com a mesma regra pública. `/api/municipio.geojson` é público (IBGE). `Painel.brl` formata reais.
+11. Assistente IA.
 12. Posts/stories. 13. Eleições (off), suporte, canal de mensagem.
 
 ## Arquitetura (servidor `server/src/`)

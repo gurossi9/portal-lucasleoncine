@@ -71,6 +71,8 @@ function pendentes(limite = 500) {
       AND trim(coalesce(endereco,'')) <> '' ORDER BY id DESC LIMIT ?`).all(limite)) itens.push({ tabela: "municipes", id: m.id, consulta: consultaDe(m.endereco, m.bairro) });
   for (const l of db.prepare(`SELECT id, endereco, bairro FROM liderancas WHERE latitude IS NULL AND ativo = 1
       AND trim(coalesce(endereco,'')) <> '' ORDER BY id DESC LIMIT ?`).all(limite)) itens.push({ tabela: "liderancas", id: l.id, consulta: consultaDe(l.endereco, l.bairro) });
+  for (const e of db.prepare(`SELECT id, endereco, bairro FROM emendas WHERE latitude IS NULL
+      AND trim(coalesce(endereco,'')) <> '' ORDER BY id DESC LIMIT ?`).all(limite)) itens.push({ tabela: "emendas", id: e.id, consulta: consultaDe(e.endereco, e.bairro) });
   // bairros sem polígono e sem posição: procura pelo nome do bairro
   for (const b of db.prepare("SELECT id, nome FROM bairros WHERE latitude IS NULL AND poligono IS NULL ORDER BY nome LIMIT ?").all(limite))
     itens.push({ tabela: "bairros", id: b.id, consulta: consultaDe(`Bairro ${b.nome}`) });

@@ -69,6 +69,9 @@ const config = {
   },
 
   /** Mapa de localização na Indicação (padrão: satélite Esri; ver scripts/mapa_local.py). Desligue com MAPA_INDICACAO=0. */
+  // Fase 10: início do mandato atual (período "Mandato" da prestação de contas)
+  prestacao: { mandatoInicio: e("MANDATO_INICIO", "2025-01-01") },
+
   // Fase 9: Na Câmara. A Câmara de Americana publica no SISCAM (SINO Informática); "manual" = só importação por CSV.
   camara: {
     fonte: e("CAMARA_FONTE", "siscam"),

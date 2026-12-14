@@ -426,3 +426,41 @@ input, select, textarea, button { max-width: 100%; }
 .etapas-publicas__passo.atual .etapas-publicas__n { background: var(--lima); border-color: var(--lima); color: var(--marinho); box-shadow: 0 0 0 4px rgb(162 207 10 / .25); }
 .etapas-publicas__passo.atual { color: var(--marinho); }
 .etapas-publicas__passo.feito.atual .etapas-publicas__n { background: var(--verde, #12A150); border-color: var(--verde, #12A150); color: #fff; box-shadow: none; }
+
+/* ---------- Prestação de contas pública (fase 10) ---------- */
+.wrap--largo { max-width: 880px; }
+.pp-card { padding-top: 18px; }
+.pp-periodos { display: flex; flex-wrap: wrap; gap: 6px; }
+.pp-periodos button { font: 600 13.5px var(--fonte-texto, inherit); border: 1px solid var(--borda); background: var(--cartao); color: var(--tinta-2);
+  border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+.pp-periodos button[aria-pressed="true"] { background: var(--marinho); border-color: var(--marinho); color: #fff; }
+.pp-rotulo { color: var(--tinta-3); font-size: 13.5px; margin: 8px 0 14px; }
+.pp-heroi { background: linear-gradient(135deg, var(--marinho), var(--azul)); color: #fff; border-radius: 16px; padding: 18px 20px; display: grid; gap: 2px; }
+.pp-heroi span { text-transform: uppercase; letter-spacing: .05em; font-size: 12px; font-weight: 600; opacity: .85; }
+.pp-heroi strong { font-family: var(--fonte-titulo); font-size: 48px; line-height: 1.05; }
+.pp-heroi small { font-size: 14px; color: var(--lima); font-weight: 600; }
+.pp-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 10px; margin: 12px 0 6px; }
+.pp-kpi { border: 1px solid var(--borda); border-radius: 14px; padding: 12px 14px; display: grid; gap: 2px; }
+.pp-kpi span { color: var(--tinta-3); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.pp-kpi strong { font-family: var(--fonte-titulo); font-size: 26px; color: var(--marinho); }
+.pp-kpi small { color: var(--tinta-3); font-size: 12.5px; }
+.pp-h2 { font-family: var(--fonte-titulo); font-size: 18px; color: var(--marinho); margin: 22px 0 8px; }
+.pp-leg { font-size: 13px; color: var(--tinta-3); display: flex; align-items: center; gap: 6px; margin: 0 0 8px; }
+.pp-leg i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-left: 6px; }
+.pp-leg .reg, .pp-colunas .reg { background: var(--ciano); }
+.pp-leg .res, .pp-colunas .res { background: var(--azul); }
+.pp-grafico { overflow-x: auto; }
+.pp-barras { display: grid; grid-template-columns: repeat(var(--n), minmax(30px, 1fr)); gap: 5px; height: 180px; align-items: end; min-width: calc(var(--n) * 34px); }
+.pp-mes { display: grid; grid-template-rows: 1fr auto; height: 100%; text-align: center; }
+.pp-mes small { font-size: 11px; color: var(--tinta-3); padding-top: 4px; white-space: nowrap; }
+.pp-colunas { display: flex; gap: 3px; align-items: end; justify-content: center; border-bottom: 1px solid var(--borda); }
+.pp-colunas span { width: 42%; max-width: 16px; border-radius: 4px 4px 0 0; display: inline-block; }
+.pp-mapa { height: 340px; border-radius: 14px; overflow: hidden; background: var(--azul-suave); }
+.pp-bairros { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 6px 14px; font-size: 14px; }
+.pp-bairros li { display: grid; border-bottom: 1px solid var(--borda); padding: 5px 0; }
+.pp-bairros span { color: var(--tinta-3); font-size: 13px; }
+.pp-lista { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.pp-lista li { display: grid; gap: 2px; border-left: 3px solid var(--lima); padding: 2px 0 2px 10px; }
+.pp-lista span { color: var(--tinta-2); font-size: 14px; }
+.pp-nota { color: var(--tinta-3); font-size: 12.5px; margin: 18px 0 0; }
+@media (max-width: 480px) { .pp-heroi strong { font-size: 40px; } .pp-mapa { height: 260px; } }

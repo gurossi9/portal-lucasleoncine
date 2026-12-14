@@ -22,8 +22,9 @@ Situação detalhada e histórico: `docs/STATUS.md`. Tudo em **português do Bra
 
 ## Fases
 1. ✅ Base: migrações, login individual com perfis, 2FA do Titular, auditoria, menu lateral, busca global.
-2. Demandas e munícipes (etapas: Recebido → Em análise → Encaminhado → Aguardando resposta → Resolvido / Não atendido;
+2. ✅ Demandas e munícipes (etapas: Recebido → Em análise → Encaminhado → Aguardando resposta → Resolvido / Não atendido;
    acompanhamento público mostra 4: Recebido / Em análise / Encaminhado ao órgão / Concluído).
+   `etapa` é a fonte da verdade; `status` antigo fica sincronizado (ver `ETAPAS` em `catalogo.js`).
 3. Público (QR Code, pedidos de agenda). 4. Documentos com IA. 5. Agenda/Google. 6. Painel/resumo IA.
 7. Mapa/Lideranças. 8. Planner. 9. Na Câmara. 10. Emendas/Prestação de contas. 11. Assistente IA.
 12. Posts/stories. 13. Eleições (off), suporte, canal de mensagem.
@@ -39,6 +40,9 @@ Situação detalhada e histórico: `docs/STATUS.md`. Tudo em **português do Bra
   `usuarios.js` (regras: só Titular mexe em Titular; ninguém se desativa; sempre 1 Titular ativo),
   `permissoes-padrao.js` (MODULOS, PERFIS, matriz padrão), `permissoes.js`, `auditoria.js`, `numeracao.js`
   (`proximoNumero(tipo, ano)` atômico; protocolo usa tipo `protocolo`), `modo.js` (modo demonstração seguro), `busca.js`.
+- Fase 2: `municipes.js`, `importacao.js` + `planilha.js` (xlsx/csv próprios), `telefone.js`, `avisos.js`,
+  `canal-mensagem.js` (interface CanalMensagem; hoje só wa.me), `modelos-mensagem.js`, `configuracoes.js`;
+  rotas em `rotas/municipes.js` e `rotas/cadastros.js` (tipos, órgãos, avisos). Erro 409 de munícipe leva `existente`.
 - Perfis: `titular` (tudo, sempre), `chefe`, `assessor`, `recepcao`. Ações: ver, criar, editar, excluir, exportar.
 
 ## Front do painel (`painel/`)
@@ -47,6 +51,8 @@ Situação detalhada e histórico: `docs/STATUS.md`. Tudo em **português do Bra
 - Cada módulo em `painel/modulos/<id>.js` registra `Painel.modulos[id] = { render(container, ctx) → limpeza? }`.
   Módulo sem arquivo aparece com "em breve" (`em-breve.js`). Mostrar/ocultar botões com `Painel.pode(modulo, acao)`,
   mas a proteção real é no servidor.
+- Núcleo também tem `Painel.enviar` (multipart), `Painel.catalogo(forcar)`, `Painel.novaDemanda(opcoes)`, avisos (sino).
+  No `Painel.dialogo`, botão `type="button"` fecha o diálogo, exceto com `data-fica`.
 
 ## Comandos (em `server/`)
 - `npm start` · `npm run teste` (ponta a ponta, precisa python3 + python-docx; LibreOffice opcional)

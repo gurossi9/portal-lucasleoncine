@@ -27,7 +27,9 @@ Guarde este número para acompanhar: ${config.urlPublica}/acompanhar.html?p=${d.
 }
 
 function status(d, codigoStatus) {
-  const s = STATUS[codigoStatus] || { nome: codigoStatus, aviso: "" };
+  let s = STATUS[codigoStatus] || { nome: codigoStatus, aviso: "" };
+  // desde a fase 2, "encaminhado" pode ser por ofício ou contato direto, sem Indicação
+  if (codigoStatus === "protocolada" && !d.numero_indicacao) s = { nome: "Encaminhada ao órgão responsável", aviso: "Sua demanda foi encaminhada ao órgão responsável. Vamos acompanhar até a resposta." };
   const extra = codigoStatus === "protocolada" && d.numero_indicacao ? `\n📌 Indicação nº *${d.numero_indicacao}*` : "";
   return {
     texto:

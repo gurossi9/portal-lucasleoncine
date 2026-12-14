@@ -52,25 +52,24 @@
           <div class="busca__resultados" id="busca-resultados" hidden role="listbox"></div>
         </div>
         <div class="topo__acoes" id="topo-acoes"></div>
+        <div class="avisos">
+          <button type="button" class="topo__avisos" id="btn-avisos" aria-label="Avisos" aria-controls="avisos-caixa" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            <span class="avisos__contador" id="avisos-contador" hidden></span>
+          </button>
+          <div class="avisos__caixa" id="avisos-caixa" hidden role="region" aria-label="Avisos"></div>
+        </div>
       </header>
       <div class="faixa-demo" id="faixa-demo" hidden>Modo demonstração: dados fictícios. A verificação em 2 etapas do Titular não é exigida.</div>
       <main class="conteudo" id="conteudo" tabindex="-1"></main>
     </div>
   </div>
 
-  <!-- Gaveta de detalhe da demanda (usada pelo módulo de demandas) -->
-  <div class="veu" id="veu" hidden></div>
-  <aside class="gaveta" id="gaveta" hidden aria-modal="true" role="dialog" aria-labelledby="d-protocolo">
-    <header class="gaveta__topo">
-      <div><small>Protocolo</small><h2 id="d-protocolo"></h2></div>
-      <button type="button" class="fechar" id="btn-fechar" aria-label="Fechar">×</button>
-    </header>
-    <div class="gaveta__corpo" id="d-corpo"></div>
-  </aside>
-
   <script src="vendor/qrcode.js"></script>
   <script src="nucleo.js"></script>
   <script src="modulos/painel.js"></script>
+  <script src="modulos/demandas.js"></script>
+  <script src="modulos/municipes.js"></script>
   <script src="modulos/equipe.js"></script>
   <script src="modulos/conta.js"></script>
   <script src="modulos/em-breve.js"></script>

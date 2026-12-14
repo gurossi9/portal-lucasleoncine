@@ -28,11 +28,11 @@ publica("get", "/api/protocolo/:protocolo", async (req, res, p) => {
   H.json(res, 200, { protocolo: pub.protocolo, criado_em: pub.criado_em, categoria: pub.categoria_nome, bairro: pub.bairro,
     status: pub.status_nome, numero_indicacao: pub.numero_indicacao,
     // só mudanças de situação (sem notas internas), sem repetições seguidas
-    historico: E.historico(d.id).filter((h, i, arr) => i === 0 || h.status !== arr[i - 1].status)
+    historico: E.historico(d.id).filter((h) => h.tipo === "etapa").filter((h, i, arr) => i === 0 || h.status !== arr[i - 1].status)
       .map((h) => ({ data: h.criado_em, status: h.status_nome })) });
 });
 
 publica("get", "/api/saude", (req, res) => {
   const t = db.prepare("SELECT status, COUNT(*) n FROM tarefas GROUP BY status").all();
-  H.json(res, 200, { ok: true, versao: "2.0.0-fase1", tarefas: Object.fromEntries(t.map((x) => [x.status, x.n])) });
+  H.json(res, 200, { ok: true, versao: "2.0.0-fase2", tarefas: Object.fromEntries(t.map((x) => [x.status, x.n])) });
 });

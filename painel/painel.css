@@ -327,3 +327,176 @@ img, video { max-width: 100%; height: auto; }
   .menu, .topo, .faixa-demo, .veu--menu, .abas, .linha-botoes { display: none !important; }
   .app { display: block; }
 }
+
+/* =========================================================
+   Fase 2 (14/12/2026): demandas (quadro, lista, ficha), munícipes, importação e avisos.
+   Só reaproveita a paleta e as fontes acima.
+   ========================================================= */
+/* Etapas, prioridades e marcas */
+.selo--e-recebido { background: #FFF6DB; color: #7A5A00; }
+.selo--e-em_analise { background: var(--azul-suave); color: var(--azul); }
+.selo--e-encaminhado { background: #E0F7FA; color: #0E7490; }
+.selo--e-aguardando { background: #EDE9FE; color: #6D28D9; }
+.selo--e-resolvido { background: #E6F6EC; color: #0B7A3B; }
+.selo--e-nao_atendido { background: #FDECEC; color: #B42318; }
+.selo--p-urgente { background: var(--vermelho); color: #fff; }
+.selo--p-alta { background: #FFE8D6; color: #9A3B00; }
+.selo--p-media { background: #EEF2F8; color: var(--tinta-2); }
+.selo--p-baixa { background: #F1F5F9; color: var(--tinta-3); }
+.selo--atrasada { background: #FDECEC; color: #B42318; }
+.selo--demo { background: #F4F9E3; color: #4D6305; }
+.selo--imp-novo { background: #E6F6EC; color: #0B7A3B; } .selo--imp-duplicado { background: var(--azul-suave); color: var(--azul); }
+.selo--imp-repetido { background: #EEF2F8; color: var(--tinta-2); } .selo--imp-invalido { background: #FDECEC; color: #B42318; }
+.prazo { font-size: 12px; color: var(--tinta-3); white-space: nowrap; }
+.prazo--atrasado { color: var(--vermelho); font-weight: 700; }
+.etiqueta { display: inline-block; padding: 1px 8px; border-radius: 6px; font-size: 12px; background: var(--azul-suave-2); color: var(--azul); margin: 1px 0; }
+.btn--perigo { background: #FDECEC; color: #B42318; }
+.btn small { font-weight: 400; margin-left: 4px; opacity: .8; }
+.chip { border: 1px solid var(--borda); background: #fff; border-radius: 999px; padding: 4px 10px; font-size: 12.5px; cursor: pointer; margin: 2px 0; }
+.chip:hover { border-color: var(--azul); color: var(--azul); }
+.sub { font-family: var(--fonte-titulo); font-size: 13px; margin: 14px 0 6px; color: var(--tinta-2); }
+.pre { white-space: pre-wrap; }
+.migalhas { font-size: 13px; color: var(--tinta-3); margin-bottom: 4px; }
+.migalhas a { color: var(--azul); text-decoration: none; }
+.protocolo--grande { font-family: var(--fonte-titulo); font-weight: 700; color: var(--azul); margin: 0; letter-spacing: .02em; }
+
+/* Contadores clicáveis */
+.kpis--4 { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.kpi--botao { text-align: left; border: 0; cursor: pointer; font: inherit; color: inherit; }
+.kpi--botao:hover { box-shadow: 0 0 0 2px var(--ciano); }
+.kpi--ativo { box-shadow: 0 0 0 2px var(--azul) !important; background: var(--azul-suave-2); }
+
+/* Alternar quadro/lista */
+.alternar { display: inline-flex; border: 1px solid var(--borda); border-radius: 9px; overflow: hidden; }
+.alternar button { border: 0; background: #fff; padding: 6px 12px; cursor: pointer; font-weight: 600; }
+.alternar button[aria-pressed="true"] { background: var(--azul); color: #fff; }
+
+/* Quadro (kanban) */
+.quadro__dica { margin: 4px 0 8px; }
+.quadro { display: grid; grid-template-columns: repeat(6, minmax(196px, 1fr)); gap: 10px; overflow-x: auto; padding-bottom: 8px; align-items: start; }
+.quadro__coluna { background: rgb(255 255 255 / .6); border-radius: 14px; padding: 10px; min-height: 160px; box-shadow: inset 0 0 0 1px rgb(1 35 85 / .06); transition: box-shadow .15s; }
+.quadro__coluna.alvo { box-shadow: inset 0 0 0 2px var(--ciano); background: var(--azul-suave-2); }
+.quadro__coluna header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; padding: 0 2px; border-top: 3px solid var(--outras); padding-top: 6px; }
+.quadro__coluna--recebido header { border-color: #E5B800; } .quadro__coluna--em_analise header { border-color: var(--azul); }
+.quadro__coluna--encaminhado header { border-color: #0E7490; } .quadro__coluna--aguardando header { border-color: #6D28D9; }
+.quadro__coluna--resolvido header { border-color: var(--verde); } .quadro__coluna--nao_atendido header { border-color: var(--vermelho); }
+.quadro__coluna h2 { font-size: 13.5px; }
+.quadro__n { font-size: 12px; font-weight: 700; color: var(--tinta-3); background: #fff; border-radius: 999px; padding: 1px 8px; }
+.quadro__cartoes { display: grid; gap: 8px; }
+.qcartao { display: grid; gap: 4px; background: #fff; border-radius: 10px; padding: 10px 12px; text-decoration: none; color: inherit;
+  box-shadow: 0 1px 2px rgb(15 23 42 / .06), 0 0 0 1px rgb(1 35 85 / .06); border-left: 4px solid var(--outras); cursor: pointer; }
+.qcartao[draggable="true"] { cursor: grab; }
+.qcartao:hover { box-shadow: 0 4px 12px rgb(15 23 42 / .1), 0 0 0 1px var(--ciano); }
+.qcartao.arrastando { opacity: .5; }
+.qcartao--urgente { border-left-color: var(--vermelho); } .qcartao--alta { border-left-color: #F08A24; }
+.qcartao--media { border-left-color: var(--azul); } .qcartao--baixa { border-left-color: var(--outras); }
+.qcartao--atrasada { background: #FFF8F8; }
+.qcartao__topo { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.qcartao .protocolo { font-size: 11.5px; color: var(--tinta-3); font-weight: 600; }
+.qcartao strong { font-size: 13.5px; line-height: 1.3; }
+.qcartao small { color: var(--tinta-3); font-size: 12px; }
+.qcartao__base { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 2px; }
+.avatar--mini { width: 24px; height: 24px; font-size: 10.5px; }
+
+/* Lista de demandas */
+.ordenar { border: 0; background: none; font: inherit; font-weight: 700; color: inherit; cursor: pointer; padding: 0; }
+.lista tr[data-protocolo] { cursor: pointer; }
+.lista tr.inativo td { color: var(--tinta-3); }
+.lista--compacta td, .lista--compacta th { padding: 6px 8px; font-size: 13px; }
+
+/* Ficha */
+.ficha__topo { margin-bottom: 8px; }
+.ficha__selos { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 4px 0 0; }
+.ficha { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; align-items: start; }
+.ficha__principal, .ficha__lado { display: grid; gap: 14px; min-width: 0; }
+.etapas { list-style: none; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 0; margin: 10px 0 14px; }
+.etapas__passo { width: 100%; border: 0; padding: 10px 6px; font: inherit; font-size: 12.5px; font-weight: 600; background: #fff; color: var(--tinta-3);
+  box-shadow: 0 0 0 1px var(--borda); cursor: pointer; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%, 10px 50%); }
+.etapas li:first-child .etapas__passo { clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%); border-radius: 8px 0 0 8px; }
+.etapas__passo.feito { background: var(--azul-suave); color: var(--azul); }
+.etapas__passo.atual { background: var(--azul); color: #fff; }
+.etapas__passo--resolvido.atual { background: var(--verde); } .etapas__passo--nao_atendido.atual { background: var(--vermelho); }
+.etapas__passo:not([disabled]):hover { background: var(--azul-suave-2); color: var(--azul); }
+.etapas__passo[disabled] { cursor: default; }
+.form--grade { grid-template-columns: 1fr 1fr; }
+.form--grade .span-2, .form--grade fieldset { grid-column: 1 / -1; }
+.form--linha { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; margin-top: 10px; }
+.form--linha .cresce { flex: 1 1 240px; }
+.form fieldset { border: 1px solid var(--borda); border-radius: 10px; padding: 10px 12px; margin: 0; display: grid; gap: 8px; }
+.form legend { font-weight: 700; font-size: 12.5px; color: var(--tinta-2); padding: 0 4px; }
+.form label.inline { display: flex; gap: 8px; align-items: center; font-weight: 500; }
+.form input:disabled, .form select:disabled, .form textarea:disabled { background: #F8FAFC; color: var(--tinta-2); }
+.dados--1 { grid-template-columns: 80px 1fr; }
+.fotos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.fotos__titulo { font-size: 12.5px; color: var(--tinta-3); text-transform: uppercase; letter-spacing: .04em; margin: 0 0 6px; }
+.fotos__grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+.fotos__item { margin: 0; }
+.fotos__item img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; display: block; background: #EEF2F8; }
+.fotos__item figcaption { font-size: 11.5px; color: var(--tinta-3); margin-top: 2px; }
+.progresso { height: 6px; background: #EEF2F8; border-radius: 99px; overflow: hidden; margin-bottom: 10px; }
+.progresso span { display: block; height: 100%; background: var(--verde); }
+.checklist { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.checklist li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.checklist .feito { text-decoration: line-through; color: var(--tinta-3); }
+.checklist label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+.checklist [data-remover-enc] { margin-left: auto; font-size: 18px; line-height: 1; }
+.historico--linha { border: 0; margin-top: 10px; }
+.historico--linha li { display: flex; gap: 10px; padding: 0 0 10px; }
+.historico--linha li::before { display: none; }
+.historico__icone { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: var(--azul-suave); color: var(--azul); }
+.historico__nota .historico__icone { background: #F4F9E3; color: #4D6305; }
+.historico__edicao .historico__icone { background: #EEF2F8; color: var(--tinta-2); }
+.mini-lista { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; font-size: 13.5px; }
+.mini-lista a { color: var(--tinta); text-decoration: none; } .mini-lista a:hover { color: var(--azul); }
+.mini-lista .protocolo { color: var(--azul); font-weight: 600; font-size: 12.5px; }
+.pilha { display: grid; gap: 8px; }
+.editar-texto summary { cursor: pointer; color: var(--azul); font-weight: 600; margin: 10px 0; }
+
+/* Nova demanda: busca de munícipe */
+.dialogo:has(.form--grade) { width: min(680px, calc(100% - 32px)); }
+.sugestoes { list-style: none; margin: 4px 0 0; padding: 4px; border: 1px solid var(--borda); border-radius: 10px; max-height: 220px; overflow: auto; background: #fff; }
+.sugestoes li { padding: 8px 10px; border-radius: 8px; cursor: pointer; display: grid; }
+.sugestoes li:hover, .sugestoes li:focus { background: var(--azul-suave-2); }
+.sugestoes small { color: var(--tinta-3); }
+.escolhido { display: flex; justify-content: space-between; gap: 8px; align-items: center; background: var(--azul-suave-2); border-radius: 10px; padding: 8px 12px; }
+details summary { cursor: pointer; }
+#nd-novo { margin-top: 8px; } #nd-novo summary { color: var(--azul); font-weight: 600; font-size: 13px; }
+
+/* Importação */
+.passos { list-style: none; display: flex; gap: 6px; padding: 0; margin: 8px 0 14px; flex-wrap: wrap; }
+.passos li { padding: 6px 12px; border-radius: 999px; background: #fff; color: var(--tinta-3); font-weight: 600; font-size: 13px; box-shadow: 0 0 0 1px var(--borda); }
+.passos li.feito { background: var(--azul-suave); color: var(--azul); }
+.passos li.atual { background: var(--azul); color: #fff; }
+.imp--invalido td { background: #FFF8F8; }
+
+/* Avisos (sino) */
+.avisos { position: relative; }
+.topo__avisos { position: relative; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 9px; border: 1px solid rgb(255 255 255 / .25); background: rgb(255 255 255 / .1); color: #fff; cursor: pointer; flex: none; }
+.topo__avisos svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.avisos__contador { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px; background: var(--vermelho); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+.avisos__caixa { position: absolute; right: 0; top: calc(100% + 8px); width: min(360px, calc(100vw - 24px)); max-height: 70vh; overflow: auto; background: #fff; color: var(--tinta);
+  border-radius: 14px; box-shadow: 0 18px 50px rgb(15 23 42 / .25); padding: 12px; z-index: 30; }
+.avisos__topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.avisos__abas { display: flex; gap: 4px; }
+.avisos__abas button { border: 0; background: none; padding: 4px 8px; border-radius: 8px; cursor: pointer; font-size: 12.5px; color: var(--tinta-3); }
+.avisos__abas button[aria-pressed="true"] { background: var(--azul-suave); color: var(--azul); font-weight: 700; }
+.avisos__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.avisos__lista a { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; text-decoration: none; color: inherit; }
+.avisos__lista a:hover { background: var(--azul-suave-2); }
+.avisos__lista .nao-lido a { box-shadow: inset 3px 0 0 var(--ciano); background: #F7FBFF; }
+.avisos__lista small { color: var(--tinta-2); font-size: 12.5px; }
+
+@media (max-width: 1100px) { .ficha { grid-template-columns: 1fr; } }
+@media (max-width: 760px) {
+  .etapas { grid-template-columns: repeat(3, 1fr); }
+  .etapas__passo, .etapas li:first-child .etapas__passo { clip-path: none; border-radius: 8px; }
+  .form--grade, .fotos { grid-template-columns: 1fr; }
+  .quadro { grid-template-columns: repeat(6, 82vw); scroll-snap-type: x mandatory; }
+  .quadro__coluna { scroll-snap-align: start; }
+}
+@media print {
+  .etapas__passo { box-shadow: none; border: 1px solid #ccc; clip-path: none; }
+  .ficha { grid-template-columns: 1fr; }
+  .form--linha, #f-foto, .migalhas, .editar-texto, .avisos, [data-remover-enc], [data-remover-foto] { display: none !important; }
+  .form input, .form select, .form textarea { border: 0; padding: 0; background: none; -webkit-appearance: none; appearance: none; }
+}

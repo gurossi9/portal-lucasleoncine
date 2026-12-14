@@ -21,6 +21,33 @@ Gabinete do Vereador **Lucas Leoncine** — Câmara Municipal de Americana/SP
 | 12. Limão mais escuro + fundos com textura | ✅ Concluída (16/11/2026) — `public/styles.css`, `painel/painel.css`, demonstração publicada |
 | Testes automáticos | ✅ `npm run teste` 32/32 · `npm run teste:ia` 7/7 |
 
+## Plataforma do gabinete — Fase 2: demandas e munícipes (14/12/2026, branch `plataforma-gestao`, ainda NÃO está no main)
+- **Migração 004** (preserva tudo): cria munícipes (um por telefone das demandas antigas, sem duplicar), tipos de demanda
+  (10, um por categoria) e órgãos (9 da Prefeitura de Americana); cada demanda antiga ganha etapa (pelo status), título,
+  tipo e órgão. Tabelas novas: fotos antes/depois, encaminhamentos, mensagens, avisos, configurações.
+- **Etapas internas**: Recebido → Em análise → Encaminhado → Aguardando resposta → Resolvido / Não atendido. O `status`
+  antigo continua sincronizado, então o acompanhamento público, os relatórios, o webhook e os avisos automáticos seguem
+  iguais. Público vê 4: Recebido / Em análise / Encaminhado ao órgão / Concluído.
+- **Demandas** (`#/demandas`): contadores clicáveis (em aberto, urgentes, atrasadas, resolvidas no mês), filtros,
+  **quadro** com arrastar e soltar entre etapas (urgentes no topo) ou **lista** ordenável — a escolha fica salva.
+  **Nova demanda** com busca de munícipe ou cadastro na hora. **Ficha** `#/demandas/LL-…`: barra de etapas clicável,
+  detalhes editáveis (tipo, órgão, prioridade, responsável, prazo, nº da Indicação…), fotos antes/depois (câmera no
+  celular), encaminhamentos em checklist, Indicação (Word/PDF/IA, como antes), histórico com anotações, automações,
+  munícipe e outras demandas dele, "Avisar pelo WhatsApp" (modelo → prévia editável → wa.me, fica no histórico),
+  Exportar PDF (impressão). Agendar visita fica para a fase 5.
+- **Tipos e órgãos** (`#/demandas/config`): cadastro editável por quem edita os Dados do mandato.
+- **Munícipes** (`#/municipes`): busca, bairro, etiquetas, aniversariantes (hoje / 7 dias / mês), ficha com demandas,
+  nova demanda a partir da ficha, aviso de duplicado (mesmo telefone ou nome + nascimento), exportação CSV (auditada) e
+  **apagar dados pessoais a pedido (LGPD)** — as demandas ficam sem identificação para a estatística.
+- **Importar planilha** (`#/municipes/importar`, .xlsx ou .csv, leitor próprio sem bibliotecas): escolher colunas →
+  prévia (novos / já cadastrados / repetidos / com erro) → completar ou ignorar quem já existe → relatório.
+- **Avisos** (sino no topo): demanda nova do formulário, atribuição, mudança de etapa, prazo vencendo/vencido.
+- Formulário do cidadão agora liga a demanda ao munícipe (cria ou encontra pelo WhatsApp).
+- Testes: `npm run teste` todos ✅ e `npm run teste:unidade` 31/31 (+ migração 004 em banco antigo, etapa↔status,
+  importação 2× sem duplicar, munícipe duplicado, anonimização, telefone).
+- Pendente desta fase: modelos de mensagem editáveis pela tela (hoje: padrões no código, sobrescrevíveis na tabela de
+  configurações); mapa de calor e bairros vão na fase 7.
+
 ## Plataforma do gabinete — Fase 1: base (14/12/2026, branch `plataforma-gestao`, ainda NÃO está no main)
 Pedido do usuário: ampliar o portal para a gestão completa do mandato, por fases (spec "prompt-plataforma-gabinete.md").
 Regras e mapa do código: `CLAUDE.md`.

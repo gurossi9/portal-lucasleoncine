@@ -1,11 +1,12 @@
 "use strict";
 /**
  * Busca global do topo do painel. Cada grupo só aparece para quem pode "ver" o módulo.
- * Fase 1: demandas. Munícipes (fase 2) e documentos (fase 4) entram aqui quando chegarem.
+ * Demandas e munícipes; documentos (fase 4) entram aqui quando chegarem.
  */
 const { db } = require("./db");
 const { pode } = require("./permissoes");
-const { CATEGORIAS, STATUS } = require("./catalogo");
+const { CATEGORIAS, nomeEtapa } = require("./catalogo");
+const { formatarTelefone } = require("./telefone");
 
 const BUSCADORES = [
   {
@@ -14,16 +15,29 @@ const BUSCADORES = [
       const t = `%${q}%`;
       const digitos = q.replace(/\D/g, "");
       const porFone = digitos.length >= 4 ? `%${digitos}%` : "\u0000";
-      return db.prepare(`SELECT id, protocolo, nome, bairro, logradouro, categoria, status, criado_em FROM demandas
+      return db.prepare(`SELECT id, protocolo, nome, bairro, logradouro, categoria, etapa, titulo, criado_em FROM demandas
         WHERE protocolo LIKE ? OR nome LIKE ? OR logradouro LIKE ? OR bairro LIKE ? OR descricao LIKE ? OR whatsapp LIKE ?
-           OR numero_indicacao LIKE ?
-        ORDER BY (protocolo = ?) DESC, id DESC LIMIT 8`).all(t, t, t, t, t, porFone, t, q.toUpperCase())
+           OR numero_indicacao LIKE ? OR titulo LIKE ?
+        ORDER BY (protocolo = ?) DESC, id DESC LIMIT 8`).all(t, t, t, t, t, porFone, t, t, q.toUpperCase())
         .map((d) => ({
-          titulo: `${d.protocolo} · ${CATEGORIAS[d.categoria]?.nome || d.categoria}`,
+          titulo: `${d.protocolo} · ${d.titulo || CATEGORIAS[d.categoria]?.nome || d.categoria}`,
           subtitulo: `${d.nome} — ${d.logradouro}, ${d.bairro}`,
-          selo: STATUS[d.status]?.nome || d.status,
+          selo: nomeEtapa(d.etapa),
           link: `#/demandas/${d.protocolo}`,
         }));
+    },
+  },
+  {
+    modulo: "municipes", titulo: "Munícipes",
+    buscar(q) {
+      const t = `%${q}%`;
+      const digitos = q.replace(/\D/g, "");
+      const porFone = digitos.length >= 4 ? `%${digitos}%` : "\u0000";
+      return db.prepare(`SELECT m.id, m.nome, m.telefone, m.bairro, (SELECT COUNT(*) FROM demandas d WHERE d.municipe_id = m.id) n FROM municipes m
+        WHERE m.anonimizado_em IS NULL AND (m.nome LIKE ? OR m.telefone LIKE ? OR m.email LIKE ? OR m.bairro LIKE ?)
+        ORDER BY m.nome LIMIT 6`).all(t, porFone, t, t)
+        .map((m) => ({ titulo: m.nome, subtitulo: [formatarTelefone(m.telefone), m.bairro].filter(Boolean).join(" · "),
+          selo: m.n ? `${m.n} demanda${m.n > 1 ? "s" : ""}` : null, link: `#/municipes/${m.id}` }));
     },
   },
 ];

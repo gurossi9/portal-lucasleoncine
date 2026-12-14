@@ -82,6 +82,31 @@ const STATUS = {
   arquivada:     { nome: "Arquivada",           aviso: null },
 };
 
+/**
+ * Etapas do atendimento (desde a fase 2). A etapa é a informação principal; o `status` antigo
+ * continua gravado (coluna status) para a Indicação, o webhook e as mensagens automáticas.
+ * publico = o que o cidadão vê no acompanhamento (4 passos).
+ */
+const ETAPAS = {
+  recebido:     { nome: "Recebido",            status: "recebida",     publico: "recebido",    aberta: true },
+  em_analise:   { nome: "Em análise",          status: "em_analise",   publico: "em_analise",  aberta: true },
+  encaminhado:  { nome: "Encaminhado",         status: "protocolada",  publico: "encaminhado", aberta: true },
+  aguardando:   { nome: "Aguardando resposta", status: "em_execucao",  publico: "encaminhado", aberta: true },
+  resolvido:    { nome: "Resolvido",           status: "atendida",     publico: "concluido",   aberta: false },
+  nao_atendido: { nome: "Não atendido",        status: "nao_atendida", publico: "concluido",   aberta: false },
+};
+const ETAPA_DO_STATUS = { recebida: "recebido", em_analise: "em_analise", protocolada: "encaminhado", em_execucao: "aguardando",
+  atendida: "resolvido", nao_atendida: "nao_atendido", arquivada: "nao_atendido" };
+const ETAPAS_PUBLICAS = { recebido: "Recebido", em_analise: "Em análise", encaminhado: "Encaminhado ao órgão", concluido: "Concluído" };
+const ETAPAS_ABERTAS = Object.keys(ETAPAS).filter((e) => ETAPAS[e].aberta);
+
+const PRIORIDADES = { urgente: { nome: "Urgente", peso: 0 }, alta: { nome: "Alta", peso: 1 }, media: { nome: "Média", peso: 2 }, baixa: { nome: "Baixa", peso: 3 } };
+const ORIGENS = { formulario: "Formulário online", presencial: "Presencial", telefone: "Telefone", whatsapp: "WhatsApp",
+  reuniao: "Reunião", planner: "Planner", importacao: "Importação" };
+
+/** Nome para exibir de um código de etapa novo OU de status antigo (histórico antigo usa os códigos antigos). */
+const nomeEtapa = (codigo) => ETAPAS[codigo]?.nome || STATUS[codigo]?.nome || codigo;
+
 /** Serviço e setor para uma demanda (categoria + palavras do relato). */
 function classificarServico(categoria, descricao = "") {
   const cat = CATEGORIAS[categoria] || CATEGORIAS.outros;
@@ -90,4 +115,5 @@ function classificarServico(categoria, descricao = "") {
   return { servico: cat.servico, secretaria: cat.secretaria };
 }
 
-module.exports = { CATEGORIAS, STATUS, REGRAS_GERAIS, classificarServico };
+module.exports = { CATEGORIAS, STATUS, REGRAS_GERAIS, classificarServico, ETAPAS, ETAPA_DO_STATUS, ETAPAS_PUBLICAS, ETAPAS_ABERTAS,
+  PRIORIDADES, ORIGENS, nomeEtapa };

@@ -22,6 +22,8 @@ require("./rotas/publico");
 require("./rotas/auth");
 require("./rotas/demandas");
 require("./rotas/equipe");
+require("./rotas/municipes");
+require("./rotas/cadastros");
 
 const servidor = http.createServer(async (req, res) => {
   H.cabecalhosSeguranca(res);
@@ -52,15 +54,15 @@ const servidor = http.createServer(async (req, res) => {
     const status = err.status || 500;
     if (status >= 500) console.error(`[erro] ${req.method} ${caminho}`, err);
     if (!res.headersSent) H.json(res, status, { erro: status >= 500 ? "Erro interno. Tente novamente em instantes." : err.message,
-      campos: err.campos, pendencias: err.pendencias });
+      campos: err.campos, pendencias: err.pendencias, existente: err.existente });
     else res.end();
   }
 });
 
 /** Prepara o banco (demonstração e primeiro usuário) e liga a fila. */
 function iniciar() {
-  require("./demonstracao").popularSeVazio();
   require("./usuarios").garantirUsuariosIniciais();
+  require("./demonstracao").popularSeVazio();
   fila.iniciar();
   fila.processar().catch(console.error);
 }

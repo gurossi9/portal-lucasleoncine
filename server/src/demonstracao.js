@@ -39,12 +39,36 @@ const CAMINHO = { recebida: [], em_analise: [["em_analise", 1]], protocolada: [[
   nao_atendida: [["em_analise", 1], ["protocolada", 4], ["nao_atendida", 20]] };
 
 const iso = (ms) => new Date(ms).toISOString();
+const ETAPA = { recebida: "recebido", em_analise: "em_analise", protocolada: "encaminhado", em_execucao: "aguardando", atendida: "resolvido", nao_atendida: "nao_atendido" };
+// [prioridade, responsável (login), prazo em dias a partir de hoje (null = sem), origem]
+const EXTRA = [
+  ["media", "assessor", null, "formulario"], ["alta", "assessor", null, "formulario"], ["alta", "chefe", 6, "presencial"], ["media", "assessor", null, "formulario"],
+  ["urgente", "chefe", -3, "telefone"], ["media", "assessor", null, "formulario"], ["media", "assessor", 2, "whatsapp"], ["alta", "assessor", -1, "formulario"],
+  ["alta", "chefe", 0, "reuniao"], ["media", "assessor", 10, "formulario"], ["baixa", "assessor", null, "formulario"], ["urgente", "assessor", 1, "formulario"],
+  ["media", null, 14, "formulario"], ["alta", "chefe", 5, "presencial"], ["urgente", null, 3, "formulario"], ["media", null, 20, "formulario"],
+  ["alta", null, 7, "formulario"], ["baixa", null, null, "whatsapp"],
+];
+const PASSOS = { encaminhado: [["Ligar para a secretaria", 1], ["Protocolar ofício / Indicação", 1], ["Retornar ao cidadão", 0]],
+  aguardando: [["Ligar para a secretaria", 1], ["Protocolar ofício / Indicação", 1], ["Cobrar resposta do órgão", 0], ["Retornar ao cidadão", 0]],
+  resolvido: [["Ligar para a secretaria", 1], ["Protocolar ofício / Indicação", 1], ["Conferir o serviço no local", 1], ["Retornar ao cidadão", 1]],
+  em_analise: [["Conferir o local", 0], ["Ligar para a secretaria", 0]] };
+// munícipes sem demanda (lideranças de bairro, contatos de reuniões), com aniversários perto de hoje
+const PESSOAS = [
+  ["Dona Aparecida Bortolotto", "Praia Azul", 0, ["liderança", "idosos"]], ["Pastor Wellington Silva", "São Vito", 2, ["liderança", "igreja"]],
+  ["Profª Helena Martins", "Centro", 5, ["educação"]], ["Seu Jair Pinheiro", "Antônio Zanaga", 12, ["associação de moradores"]],
+  ["Camila Furlan", "Jardim São Paulo", 40, ["esporte"]], ["Diego Arruda", "Cidade Jardim", 90, []],
+];
 
 function popularSeVazio() {
   if (!modoDemonstracao()) return 0;
   if (db.prepare("SELECT COUNT(*) n FROM demandas").get().n > 0) return 0;
   const agora = Date.now(), DIA = 86400000;
+  const login = (l) => l && db.prepare("SELECT id FROM usuarios WHERE login = ?").get(l)?.id || null;
+  const hoje = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
+  const dataMais = (dias) => { const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + dias); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   transacao(() => {
+    const insMun = db.prepare(`INSERT INTO municipes (nome, telefone, endereco, bairro, nascimento, etiquetas, origem, privacidade_em, demo, criado_em)
+                               VALUES (?,?,?,?,?,?,?,?,1,?)`);
     EXEMPLOS.forEach(([dias, nome, bairro, rua, categoria, descricao, status, numero], i) => {
       const criado = agora - dias * DIA - (i % 5) * 3600000 - 9 * 3600000;
       const ano = anoBrasilia(new Date(criado));
@@ -52,18 +76,35 @@ function popularSeVazio() {
       const protocolo = `${config.vereador.prefixoProtocolo}-${ano}-${String(ultimo).padStart(6, "0")}`;
       const passos = CAMINHO[status].map(([s, d]) => [s, Math.min(criado + d * DIA, agora - 3600000)]);
       const atualizado = passos.length ? passos.at(-1)[1] : criado;
+      const [prioridade, resp, prazoDias, origem] = EXTRA[i];
+      const etapa = ETAPA[status];
+      const tipo = db.prepare("SELECT * FROM tipos_demanda WHERE categoria = ?").get(categoria);
+      const whatsapp = "551990000" + String(10 + i).padStart(4, "0");
+      const nasc = `${1950 + ((i * 7) % 50)}-${String((i % 12) + 1).padStart(2, "0")}-${String((i % 27) + 1).padStart(2, "0")}`;
+      const municipeId = Number(insMun.run(nome, whatsapp, rua, bairro, nasc, JSON.stringify(i % 4 === 0 ? ["morador antigo"] : []),
+        origem === "formulario" ? "formulario" : origem, iso(criado), iso(criado)).lastInsertRowid);
+      const fechada = etapa === "resolvido" || etapa === "nao_atendido";
       const id = Number(db.prepare(`INSERT INTO demandas (protocolo, criado_em, atualizado_em, nome, whatsapp, bairro, logradouro, categoria,
-                                    descricao, status, numero_indicacao, consentimento_em, demo)
-                                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,1)`)
-        .run(protocolo, iso(criado), iso(atualizado), nome, "551990000" + String(10 + i).padStart(4, "0"), bairro, rua, categoria,
-             descricao, status, numero ? `${numero}/${ano}` : null, iso(criado)).lastInsertRowid);
-      const hist = db.prepare("INSERT INTO historico (demanda_id, criado_em, status, nota, usuario) VALUES (?,?,?,?,?)");
-      hist.run(id, iso(criado), "recebida", "Registrada pelo portal", "portal");
-      for (const [s, t] of passos) hist.run(id, iso(t), s, s === "protocolada" && numero ? `Nº da Indicação: ${numero}/${ano}` : null, "gabinete");
+                                    descricao, status, numero_indicacao, consentimento_em, demo,
+                                    titulo, municipe_id, tipo_id, orgao_id, origem, prioridade, etapa, responsavel_id, prazo, resolvido_em)
+                                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,1, ?,?,?,?,?,?,?,?,?,?)`)
+        .run(protocolo, iso(criado), iso(atualizado), nome, whatsapp, bairro, rua, categoria,
+             descricao, status, numero ? `${numero}/${ano}` : null, iso(criado),
+             `${tipo.nome} — ${rua}`.slice(0, 140), municipeId, tipo.id, tipo.orgao_id, origem, prioridade, etapa,
+             login(resp), fechada || prazoDias === null ? null : dataMais(prazoDias), fechada ? iso(atualizado) : null).lastInsertRowid);
+      const hist = db.prepare("INSERT INTO historico (demanda_id, criado_em, status, nota, usuario, tipo) VALUES (?,?,?,?,?, 'etapa')");
+      hist.run(id, iso(criado), "recebido", origem === "formulario" ? "Registrada pelo portal" : "Registrada no painel", origem === "formulario" ? "portal" : "recepcao");
+      for (const [s, t] of passos) hist.run(id, iso(t), ETAPA[s], s === "protocolada" && numero ? `Nº da Indicação: ${numero}/${ano}` : null, resp || "gabinete");
+      for (const [texto, feito] of PASSOS[etapa] || [])
+        db.prepare("INSERT INTO demanda_encaminhamentos (demanda_id, texto, feito, feito_em) VALUES (?,?,?,?)").run(id, texto, feito, feito ? iso(atualizado) : null);
       db.prepare("INSERT INTO tarefas (demanda_id, tipo) VALUES (?, 'documento')").run(id); // gera a Indicação em segundo plano
     });
+    PESSOAS.forEach(([nome, bairro, diasAniv, etiquetas], i) => {
+      const aniv = dataMais(diasAniv).slice(5);
+      insMun.run(nome, "551990001" + String(10 + i).padStart(4, "0"), null, bairro, `${aniv === "02-29" ? 1960 : 1955 + i * 6}-${aniv}`, JSON.stringify(etiquetas), "reuniao", null, iso(agora - (60 - i) * DIA));
+    });
   });
-  console.log(`[demonstração] ${EXEMPLOS.length} demandas fictícias criadas (DADOS_DEMONSTRACAO=1).`);
+  console.log(`[demonstração] ${EXEMPLOS.length} demandas e ${EXEMPLOS.length + PESSOAS.length} munícipes fictícios criados (DADOS_DEMONSTRACAO=1).`);
   return EXEMPLOS.length;
 }
 

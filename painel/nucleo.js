@@ -21,6 +21,18 @@
     return d;
   };
   Painel.post = (url, corpo = {}, metodo = "POST") => Painel.api(url, { method: metodo, body: JSON.stringify(corpo) });
+  /** Envio de arquivo (multipart): o navegador define o Content-Type com o separador. */
+  Painel.enviar = async function enviar(url, formData) {
+    const r = await fetch(url, { method: "POST", credentials: "same-origin", body: formData });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new ErroApi(d.erro || `Erro ${r.status}`, r.status, d);
+    return d;
+  };
+  /** Catálogo (tipos, órgãos, etapas, equipe…) carregado uma vez; `forcar` recarrega depois de editar. */
+  let catalogoCache = null;
+  Painel.catalogo = async (forcar = false) => (catalogoCache && !forcar ? catalogoCache : (catalogoCache = await Painel.api("/api/painel/catalogo")));
+  Painel.dataHoje = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  Painel.dataCurta = (iso) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "—");
 
   Painel.toast = function toast(msg, tipo = "") {
     const t = document.createElement("div"); t.className = "toast " + (tipo ? "toast--" + tipo : ""); t.setAttribute("role", "status"); t.textContent = msg;
@@ -38,7 +50,7 @@
         <div class="linha-botoes dialogo__botoes">${botoes.map((b) => `<button class="btn ${b.classe || ""}" value="${esc(b.valor)}" ${b.submit === false ? 'type="button"' : ""}>${esc(b.texto)}</button>`).join("")}</div></form>`;
       document.body.appendChild(d);
       d.addEventListener("close", () => { ok({ valor: d.returnValue, form: d.querySelector("form") }); d.remove(); });
-      d.querySelectorAll('button[type="button"]').forEach((b) => b.addEventListener("click", () => d.close(b.value)));
+      d.querySelectorAll('button[type="button"]:not([data-fica])').forEach((b) => b.addEventListener("click", () => d.close(b.value)));
       d.showModal();
       if (aoAbrir) aoAbrir(d);
     });
@@ -137,6 +149,8 @@
       sessionStorage.removeItem("aviso-recuperacao");
       Painel.toast("Você entrou com um código de recuperação. Ele não vale mais. Se perdeu o celular, reconfigure o 2FA em Minha conta.");
     }
+    $("#btn-avisos").hidden = false;
+    atualizarAvisos();
     if (!montarApp.ligado) ligarEventos();
     montarApp.ligado = true;
     rotear();
@@ -150,7 +164,39 @@
     $("#btn-menu").addEventListener("click", () => abrirMenu(!$("#menu").classList.contains("menu--aberto")));
     $("#veu-menu").addEventListener("click", () => abrirMenu(false));
     ligarBusca();
+    $("#btn-avisos").addEventListener("click", (e) => { e.stopPropagation(); abrirAvisos(); });
+    document.addEventListener("click", (e) => { if (!e.target.closest("#avisos-caixa, #btn-avisos")) $("#avisos-caixa").hidden = true; });
+    setInterval(() => { if (Painel.eu && !$("#app").hidden) atualizarAvisos(); }, 60000);
   }
+
+  /* ------------------------------ Avisos (sino) ------------------------------ */
+  let avisosAba = "nao_lidos";
+  async function atualizarAvisos() {
+    try {
+      const r = await Painel.api("/api/painel/avisos");
+      const n = r.nao_lidos;
+      $("#avisos-contador").textContent = n > 99 ? "99+" : n; $("#avisos-contador").hidden = !n;
+      $("#btn-avisos").setAttribute("aria-label", n ? `Avisos: ${n} não lido(s)` : "Avisos: nenhum novo");
+      return r;
+    } catch { return null; }
+  }
+  async function abrirAvisos() {
+    const caixa = $("#avisos-caixa");
+    if (!caixa.hidden) { caixa.hidden = true; return; }
+    const r = await atualizarAvisos(); if (!r) return;
+    const lista = avisosAba === "nao_lidos" ? r.avisos.filter((a) => !a.lido_em) : r.avisos;
+    caixa.innerHTML = `<div class="avisos__topo"><strong>Avisos</strong>
+        <div class="avisos__abas"><button type="button" data-aba="nao_lidos" aria-pressed="${avisosAba === "nao_lidos"}">Não lidos (${r.nao_lidos})</button><button type="button" data-aba="todos" aria-pressed="${avisosAba === "todos"}">Todos</button></div></div>
+      ${lista.length ? `<ul class="avisos__lista">${lista.map((a) => `<li class="${a.lido_em ? "" : "nao-lido"}"><a href="${esc(a.link || "#")}" data-id="${a.id}">
+        <strong>${esc(a.titulo)}</strong>${a.texto ? `<small>${esc(a.texto)}</small>` : ""}<small class="dica">${dataBR(a.criado_em, true)}</small></a></li>`).join("")}</ul>`
+        : '<p class="vazio">Nenhum aviso por aqui.</p>'}
+      ${r.nao_lidos ? '<div class="linha-botoes"><button type="button" class="btn btn--sec" id="avisos-ler">Marcar todos como lidos</button></div>' : ""}`;
+    caixa.hidden = false;
+    caixa.querySelectorAll("[data-aba]").forEach((b) => b.addEventListener("click", () => { avisosAba = b.dataset.aba; caixa.hidden = true; abrirAvisos(); }));
+    caixa.querySelectorAll("a[data-id]").forEach((a) => a.addEventListener("click", () => { Painel.post("/api/painel/avisos/lidos", { ids: [Number(a.dataset.id)] }).then(atualizarAvisos).catch(() => {}); caixa.hidden = true; }));
+    $("#avisos-ler")?.addEventListener("click", async () => { await Painel.post("/api/painel/avisos/lidos", {}); caixa.hidden = true; atualizarAvisos(); });
+  }
+  Painel.atualizarAvisos = atualizarAvisos;
   function abrirMenu(abrir) {
     $("#menu").classList.toggle("menu--aberto", abrir); $("#veu-menu").hidden = !abrir;
     $("#btn-menu").setAttribute("aria-expanded", String(abrir));
@@ -174,7 +220,6 @@
 
     if (typeof limpezaAtual === "function") limpezaAtual();
     limpezaAtual = null;
-    Painel.fecharGaveta?.(true);
     abrirMenu(false);
     $("#topo-acoes").innerHTML = "";
     document.querySelectorAll("#menu-itens a").forEach((a) => { if (a.dataset.modulo === modulo) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });

@@ -19,6 +19,8 @@ const config = {
   ambiente: e("NODE_ENV", "development"),
   // Preenche o painel com demandas fictícias quando o banco está vazio (apresentações). Nunca ligue em uso real.
   dadosDemonstracao: bool("DADOS_DEMONSTRACAO"),
+  // Módulos que ficam desligados até decisão do gabinete (MODULO_ELEICOES=1 liga).
+  modulosLigados: { eleicoes: bool("MODULO_ELEICOES") },
 
   pastas: {
     publico: path.join(RAIZ, "..", "public"),
@@ -45,6 +47,8 @@ const config = {
 
   seguranca: {
     segredoIp: e("SEGREDO_IP", "troque-este-segredo"),
+    // cifra os segredos do 2FA; sem SEGREDO_APP, usa o SEGREDO_IP (que o Render gera sozinho)
+    segredoApp: e("SEGREDO_APP", e("SEGREDO_IP", "troque-este-segredo")),
     limiteEnviosPorIp: num("LIMITE_ENVIOS_POR_IP", 8),
     janelaLimiteMin: num("JANELA_LIMITE_MIN", 15),
     fotoMaxMB: num("FOTO_MAX_MB", 10),

@@ -17,7 +17,7 @@ Acompanhar protocolo ◄── situação ◄──  Mudança de status no paine
 | Pasta | Conteúdo |
 |---|---|
 | `public/` | Site do cidadão: formulário (`index.html`), acompanhamento (`acompanhar.html`), textos e bairros (`config.js`) |
-| `painel/` | Painel do gabinete (protegido por senha) |
+| `painel/` | Painel do gabinete (login individual por pessoa, perfis e verificação em 2 etapas) |
 | `server/src/` | Servidor: API, banco, fila de automações, documento, WhatsApp, e-mail, webhook |
 | `server/templates/` | Modelo da Indicação (`indicacao.docx`) |
 | `server/scripts/` | Gerador do documento (Python), receptor para Planilha Google, teste automático, esquema PostgreSQL |
@@ -40,9 +40,17 @@ npm start
 ```
 Endereços:
 - Formulário: http://localhost:3000
-- Painel: http://localhost:3000/painel (usuário `gabinete` e a senha do `.env`)
+- Painel: http://localhost:3000/painel (usuário `gabinete` e a senha do `.env`; no primeiro acesso o sistema pede uma senha nova e a verificação em 2 etapas)
 
-Teste automático completo (28 verificações): `npm run teste`
+Testes:
+- `npm run teste`: ponta a ponta (formulário, protocolo, documento, WhatsApp, login com 2FA, painel).
+- `npm run teste:unidade`: regras críticas (numeração, migrações, permissões, senhas e 2FA).
+
+## Antes do uso real (desligar a demonstração)
+
+1. Apague a variável `DADOS_DEMONSTRACAO` (ou deixe `0`) no Render ou no `.env`.
+2. No servidor: `cd server && npm run limpar-demonstracao -- --confirmar` (sem `--confirmar` ele só mostra o que seria apagado). Apaga as demandas fictícias, os arquivos delas e os usuários de exemplo; dados reais nunca são tocados.
+3. Reinicie. O Titular é criado de `PAINEL_USUARIO`/`PAINEL_SENHA` e no primeiro acesso troca a senha e ativa o 2FA.
 
 ## Colocar no ar (servidor com Docker)
 
@@ -97,7 +105,7 @@ O texto jurídico de cada categoria fica em `server/src/catalogo.js`. Pelo paine
 
 - Consentimento explícito, com data registrada.
 - O IP é guardado só como código irreversível (hash).
-- Fotos e dados pessoais ficam só no painel, que exige senha.
+- Fotos e dados pessoais ficam só no painel: login individual, permissões por perfil conferidas no servidor e registro de auditoria (quem viu/alterou/exportou o quê).
 - O nome do munícipe **não** aparece na Indicação: `INDICACAO_INCLUIR_NOME_MUNICIPE=0`.
 - A consulta pública exige os 4 últimos dígitos do WhatsApp e não mostra dados pessoais.
 

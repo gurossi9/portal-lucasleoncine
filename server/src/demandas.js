@@ -6,6 +6,8 @@ const config = require("./config");
 const { db, transacao } = require("./db");
 const { CATEGORIAS, STATUS } = require("./catalogo");
 const { ErroHttp } = require("./http");
+const { proximoNumero, anoBrasilia } = require("./numeracao");
+const { modoDemonstracao } = require("./modo");
 
 const DDDS = new Set("11 12 13 14 15 16 17 18 19 21 22 24 27 28 31 32 33 34 35 37 38 41 42 43 44 45 46 47 48 49 51 53 54 55 61 62 63 64 65 66 67 68 69 71 73 74 75 77 79 81 82 83 84 85 86 87 88 89 91 92 93 94 95 96 97 98 99".split(" "));
 
@@ -84,11 +86,8 @@ function salvarFoto(foto, protocolo) {
 
 /** Gera o próximo protocolo do ano: LL-2026-000001 (atômico). */
 function proximoProtocolo() {
-  const ano = Number(new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "America/Sao_Paulo" }).format(new Date()));
-  const { ultimo } = db.prepare(
-    "INSERT INTO protocolo_seq(ano, ultimo) VALUES (?, 1) ON CONFLICT(ano) DO UPDATE SET ultimo = ultimo + 1 RETURNING ultimo"
-  ).get(ano);
-  return `${config.vereador.prefixoProtocolo}-${ano}-${String(ultimo).padStart(6, "0")}`;
+  const ano = anoBrasilia();
+  return `${config.vereador.prefixoProtocolo}-${ano}-${String(proximoNumero("protocolo", ano)).padStart(6, "0")}`;
 }
 
 /** Cria a demanda, grava a foto e enfileira as automações. */
@@ -105,10 +104,10 @@ async function criarDemanda(fd, ipHash) {
     protocolo = proximoProtocolo();
     foto = salvarFoto(arquivoFoto, protocolo);
     const r = db.prepare(`INSERT INTO demandas (protocolo, nome, whatsapp, email, bairro, bairro_fora_lista, logradouro, categoria,
-                           descricao, latitude, longitude, foto_arquivo, consentimento_em, ip_hash)
-                          VALUES (?,?,?,?,?,?,?,?,?,?,?,?, strftime('%Y-%m-%dT%H:%M:%fZ','now'), ?)`)
+                           descricao, latitude, longitude, foto_arquivo, consentimento_em, ip_hash, demo)
+                          VALUES (?,?,?,?,?,?,?,?,?,?,?,?, strftime('%Y-%m-%dT%H:%M:%fZ','now'), ?, ?)`)
       .run(protocolo, d.nome, d.whatsapp, d.email, d.bairro, d.bairro_fora_lista, d.logradouro, d.categoria,
-           d.descricao, d.latitude, d.longitude, foto, ipHash);
+           d.descricao, d.latitude, d.longitude, foto, ipHash, modoDemonstracao() ? 1 : 0);
     const id = Number(r.lastInsertRowid);
     db.prepare("INSERT INTO historico (demanda_id, status, nota, usuario) VALUES (?, 'recebida', 'Registrada pelo portal', 'portal')").run(id);
     const fila = db.prepare("INSERT INTO tarefas (demanda_id, tipo, payload) VALUES (?, ?, ?)");
@@ -167,4 +166,4 @@ function paraApi(d, completo = false) {
            longitude: d.longitude, id_externo: d.id_externo, texto_indicacao: d.texto_indicacao ? JSON.parse(d.texto_indicacao) : null };
 }
 
-module.exports = { criarDemanda, validar, normalizarWhatsapp, tipoImagem, buscarPorId, buscarPorProtocolo, mudarStatus, paraApi, limpar };
+module.exports = { criarDemanda, proximoProtocolo, validar, normalizarWhatsapp, tipoImagem, buscarPorId, buscarPorProtocolo, mudarStatus, paraApi, limpar };

@@ -1,26 +1,16 @@
-/* Painel do gabinete — sem dependências. Todo conteúdo vindo do cidadão é escapado. */
+/* Módulos "Painel" (gráficos + relatório) e "Demandas" (filtros + lista + ficha), da versão 1.1,
+   agora dentro do painel com menu. Ações aparecem conforme as permissões do usuário. */
 (function () {
   "use strict";
-  const $ = (s, el = document) => el.querySelector(s);
-  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const fmt = new Intl.NumberFormat("pt-BR");
-  const dataBR = (iso, hora = false) => new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", ...(hora ? { hour: "2-digit", minute: "2-digit" } : {}) });
+  const { $, esc, fmt, dataBR, debounce } = Painel;
+  const api = Painel.api;
+  const toast = Painel.toast;
   const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
-  let CAT = {}, STATUS = {}, IA = false;
-  const estado = { pagina: 1, limite: 25 };
+  let CAT = {}, STATUS = {}, IA = false, catalogoCarregado = false;
+  let estado = { pagina: 1, limite: 25, modo: "painel" };
   const campos = ["de", "ate", "categoria", "bairro", "status", "busca"];
-
-  async function api(url, opcoes = {}) {
-    const r = await fetch(url, { ...opcoes, headers: { "Content-Type": "application/json", ...(opcoes.headers || {}) } });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.erro || `Erro ${r.status}`);
-    return d;
-  }
-  function toast(msg) {
-    const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t);
-    setTimeout(() => t.remove(), 2800);
-  }
+  let timer = null;
 
   function filtrosAtuais() {
     const p = new URLSearchParams();
@@ -28,34 +18,91 @@
     return p;
   }
 
+  const HTML_FILTROS = `
+    <section class="filtros" aria-label="Filtros">
+      <label>De<input type="date" id="f-de"></label>
+      <label>Até<input type="date" id="f-ate"></label>
+      <label>Categoria<select id="f-categoria"><option value="">Todas</option></select></label>
+      <label>Bairro<select id="f-bairro"><option value="">Todos</option></select></label>
+      <label>Situação<select id="f-status"><option value="">Todas</option></select></label>
+      <label class="filtros__busca">Buscar<input type="search" id="f-busca" placeholder="Protocolo, nome, rua…"></label>
+      <div class="filtros__atalhos">
+        <button type="button" data-periodo="7">7 dias</button>
+        <button type="button" data-periodo="30">30 dias</button>
+        <button type="button" data-periodo="ano">Este ano</button>
+        <button type="button" data-periodo="">Tudo</button>
+        <button type="button" id="btn-limpar" class="link">Limpar filtros</button>
+      </div>
+    </section>`;
+  const HTML_GRAFICOS = `
+    <section class="kpis" id="kpis" aria-live="polite"></section>
+    <section class="cartao cartao--largo">
+      <header class="cartao__topo"><h2>Indicações por bairro</h2><span class="legenda"><i class="l-aberto"></i>Em aberto <i class="l-atendida"></i>Atendidas <i class="l-outras"></i>Outras</span></header>
+      <div id="g-bairros" class="barras"></div>
+    </section>
+    <section class="cartao">
+      <header class="cartao__topo"><h2>Por categoria</h2></header>
+      <div id="g-categorias" class="barras"></div>
+    </section>
+    <section class="cartao">
+      <header class="cartao__topo"><h2>Demandas por mês</h2></header>
+      <div id="g-meses" class="colunas"></div>
+    </section>
+    <section class="cartao cartao--largo">
+      <header class="cartao__topo"><h2>Bairro × categoria</h2><span class="dica">Clique numa célula para filtrar</span></header>
+      <div class="tabela-rolagem"><table id="t-matriz" class="matriz"></table></div>
+    </section>`;
+  const HTML_LISTA = `
+    <section class="cartao cartao--largo">
+      <header class="cartao__topo"><h2>Relatório de demandas</h2><span class="dica" id="total-lista"></span></header>
+      <div class="tabela-rolagem">
+        <table class="lista">
+          <thead><tr><th>Protocolo</th><th>Data</th><th>Bairro</th><th>Local</th><th>Categoria</th><th>Situação</th><th>Indicação</th></tr></thead>
+          <tbody id="t-lista"></tbody>
+        </table>
+      </div>
+      <div class="paginacao"><button type="button" id="pg-ant">‹ Anterior</button><span id="pg-info"></span><button type="button" id="pg-prox">Próxima ›</button></div>
+    </section>`;
+
   /* ----------------------------- Carregamento ----------------------------- */
-  async function iniciar() {
-    const cat = await api("/api/painel/catalogo");
-    CAT = cat.categorias; STATUS = cat.status; IA = !!cat.ia;
+  /** Monta a tela. modo "painel": filtros + números + gráficos + lista; modo "demandas": filtros + lista. */
+  function render(container, ctx) {
+    estado = { pagina: 1, limite: 25, modo: ctx.modulo };
+    const temGraficos = ctx.modulo === "painel";
+    const veLista = Painel.pode("demandas");
+    container.innerHTML = `<h1 class="titulo-pagina">${esc(ctx.nome)}</h1>${HTML_FILTROS}<div class="grade">${temGraficos ? HTML_GRAFICOS : ""}${veLista ? HTML_LISTA : ""}</div>`;
+    const acoes = $("#topo-acoes");
+    acoes.innerHTML = (Painel.pode("demandas", "exportar") ? '<a class="btn btn--sec" id="btn-csv" href="#">Baixar relatório (CSV)</a>' : "") +
+      '<button class="btn btn--sec" id="btn-imprimir" type="button">Imprimir</button>';
+    preparar(ctx).catch((e) => toast(e.message));
+    return () => { clearInterval(timer); timer = null; };
+  }
+
+  async function preparar(ctx) {
+    if (!catalogoCarregado && Painel.pode("demandas")) {
+      const cat = await api("/api/painel/catalogo");
+      CAT = cat.categorias; STATUS = cat.status; IA = !!cat.ia; catalogoCarregado = cat.bairros;
+    }
     Object.entries(CAT).forEach(([id, c]) => $("#f-categoria").add(new Option(c.nome, id)));
     Object.entries(STATUS).forEach(([id, s]) => $("#f-status").add(new Option(s.nome, id)));
-    cat.bairros.forEach((b) => $("#f-bairro").add(new Option(b, b)));
+    (catalogoCarregado || []).forEach((b) => $("#f-bairro").add(new Option(b, b)));
 
     campos.forEach((c) => $("#f-" + c).addEventListener(c === "busca" ? "input" : "change", debounce(() => { estado.pagina = 1; atualizar(); }, c === "busca" ? 350 : 0)));
     document.querySelectorAll("[data-periodo]").forEach((b) => b.addEventListener("click", () => periodo(b)));
     $("#btn-limpar").addEventListener("click", () => { campos.forEach((c) => ($("#f-" + c).value = "")); marcarPeriodo(null); estado.pagina = 1; atualizar(); });
-    $("#btn-csv").addEventListener("click", (e) => { e.preventDefault(); location.href = "/api/painel/relatorio.csv?" + filtrosAtuais(); });
+    $("#btn-csv")?.addEventListener("click", (e) => { e.preventDefault(); location.href = "/api/painel/relatorio.csv?" + filtrosAtuais(); });
     $("#btn-imprimir").addEventListener("click", () => window.print());
-    $("#pg-ant").addEventListener("click", () => { estado.pagina--; carregarLista(); });
-    $("#pg-prox").addEventListener("click", () => { estado.pagina++; carregarLista(); });
-    $("#btn-fechar").addEventListener("click", fecharGaveta);
-    $("#veu").addEventListener("click", fecharGaveta);
-    document.addEventListener("keydown", (e) => e.key === "Escape" && fecharGaveta());
+    $("#pg-ant")?.addEventListener("click", () => { estado.pagina--; carregarLista(); });
+    $("#pg-prox")?.addEventListener("click", () => { estado.pagina++; carregarLista(); });
 
-    // #LL-2026-000001 na URL abre a demanda direto (links do WhatsApp/e-mail do gabinete)
-    const hash = decodeURIComponent(location.hash.slice(1));
-    if (/^[A-Z]{1,4}-\d{4}-\d{6}$/.test(hash)) { $("#f-busca").value = hash; }
+    // #/demandas/LL-2026-000001 abre a ficha direto
+    const protocolo = ctx.params[0];
+    if (protocolo && /^[A-Z]{1,4}-\d{4}-\d{6}$/.test(protocolo)) $("#f-busca").value = protocolo;
     await atualizar();
-    if (hash) { const l = await api("/api/painel/demandas?busca=" + encodeURIComponent(hash)); if (l.linhas[0]) abrir(l.linhas[0].id); }
-    setInterval(atualizar, 120000); // atualiza sozinho a cada 2 min
+    if (protocolo) { const l = await api("/api/painel/demandas?busca=" + encodeURIComponent(protocolo)); if (l.linhas[0]) abrir(l.linhas[0].id); }
+    clearInterval(timer);
+    timer = setInterval(atualizar, 120000); // atualiza sozinho a cada 2 min
   }
-
-  function debounce(fn, ms) { let t; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; }
 
   function periodo(btn) {
     const v = btn.dataset.periodo, hoje = new Date();
@@ -69,7 +116,10 @@
   function marcarPeriodo(btn) { document.querySelectorAll("[data-periodo]").forEach((b) => b.classList.toggle("ativo", b === btn)); }
 
   async function atualizar() {
-    try { await Promise.all([carregarResumo(), carregarLista()]); }
+    const tarefas = [];
+    if (estado.modo === "painel" && Painel.pode("painel")) tarefas.push(carregarResumo());
+    if (Painel.pode("demandas")) tarefas.push(carregarLista());
+    try { await Promise.all(tarefas); }
     catch (e) { toast(e.message); }
   }
 
@@ -156,7 +206,8 @@
 
   async function abrir(id) {
     const d = await api("/api/painel/demandas/" + id);
-    history.replaceState(null, "", "#" + d.protocolo);
+    history.replaceState(null, "", `#/${estado.modo === "painel" ? "demandas" : estado.modo}/${d.protocolo}`);
+    const podeEditar = Painel.pode("demandas", "editar"), docVer = !!d.indicacao, docEditar = docVer && Painel.pode("documentos", "editar");
     $("#d-protocolo").textContent = d.protocolo;
     const t = d.indicacao;
     const zap = `https://wa.me/${d.whatsapp}?text=${encodeURIComponent(`Olá, ${d.nome.split(" ")[0]}! Aqui é do gabinete do Vereador Lucas Leoncine, sobre sua demanda ${d.protocolo}.`)}`;
@@ -180,16 +231,16 @@
         ${d.email ? `<dt>E-mail</dt><dd>${esc(d.email)}</dd>` : ""}</dl>
         <div class="linha-botoes" style="margin-top:10px"><a class="btn btn--verde" href="${zap}" target="_blank" rel="noopener">Conversar no WhatsApp</a></div></section>
 
-      <section class="bloco"><h3>Atualizar situação</h3>
+      ${podeEditar ? `<section class="bloco"><h3>Atualizar situação</h3>
         <form class="form" id="form-status">
           <label>Situação<select name="status">${Object.entries(STATUS).map(([k, s]) => `<option value="${k}" ${k === d.status ? "selected" : ""}>${esc(s.nome)}</option>`).join("")}</select></label>
           <label>Nº da Indicação (ex.: 1234/2026)<input name="numero_indicacao" value="${esc(d.numero_indicacao || "")}" maxlength="30" placeholder="preencha ao protocolar"></label>
           <label>Observação interna<input name="nota" maxlength="500" placeholder="opcional"></label>
           <div class="linha-botoes"><button class="btn" type="submit">Salvar situação</button></div>
           <small class="dica">O munícipe recebe aviso automático no WhatsApp quando a situação muda.</small>
-        </form></section>
+        </form></section>` : ""}
 
-      <section class="bloco"><h3>Indicação — triagem</h3>
+      ${docVer ? `<section class="bloco"><h3>Indicação — triagem</h3>
         <dl class="dados">
           <dt>Assunto</dt><dd>${grifar(t.assunto)}</dd>
           <dt>Nome do arquivo</dt><dd><small>${esc(t.nome_arquivo)}</small></dd>
@@ -205,37 +256,37 @@
         <div class="linha-botoes" style="margin-bottom:10px">
           ${d.tem_docx ? `<a class="btn btn--sec" href="/api/painel/demandas/${d.id}/indicacao.docx">Baixar Word</a>` : '<span class="dica">Gerando documento…</span>'}
           ${d.tem_pdf ? `<a class="btn btn--sec" href="/api/painel/demandas/${d.id}/indicacao.pdf" target="_blank" rel="noopener">Abrir PDF</a>` : ""}
-          ${IA ? '<button class="btn btn--sec" type="button" id="btn-ia">Redigir de novo com IA</button>' : ""}
+          ${IA && docEditar ? '<button class="btn btn--sec" type="button" id="btn-ia">Redigir de novo com IA</button>' : ""}
         </div>
-        <form class="form" id="form-texto">
+        ${docEditar ? `<form class="form" id="form-texto">
           <label>Ementa (começa com "Indica …")<textarea name="ementa" rows="3">${esc(t.ementa)}</textarea></label>
           <label>Texto (cada linha vira um parágrafo; saudação, fecho, data e assinatura entram sozinhos)<textarea name="corpo" rows="7">${esc(t.corpo)}</textarea></label>
           <div class="linha-botoes"><button class="btn" type="submit">Salvar texto e gerar documento</button><button class="btn btn--sec" type="button" id="btn-padrao">Voltar ao texto automático</button></div>
-        </form></section>
+        </form>` : `<p class="descricao">${esc(t.ementa)}</p>`}</section>` : ""}
 
       <section class="bloco"><h3>Histórico</h3>
         <ul class="historico">${d.historico.map((h) => `<li><strong>${esc(h.status_nome)}</strong> <small>${dataBR(h.criado_em, true)} · ${esc(h.usuario || "")}</small>${h.nota ? `<br>${esc(h.nota)}` : ""}</li>`).join("")}</ul></section>
 
       <section class="bloco"><h3>Automações</h3>
         ${d.tarefas.map((x) => `<div class="tarefa"><span>${esc(nomeTarefa[x.tipo] || x.tipo)}</span><span class="${esc(x.status)}" title="${esc(x.ultimo_erro || "")}">${x.status === "ok" ? (x.ultimo_erro?.startsWith("ignorado") ? "desligado" : "enviado ✓") : x.status === "erro" ? "falhou" : "na fila"}${x.tentativas > 1 ? ` (${x.tentativas}×)` : ""}</span></div>`).join("")}
-        ${falhas ? '<div class="linha-botoes" style="margin-top:10px"><button class="btn btn--sec" type="button" id="btn-reenviar">Tentar de novo</button></div>' : ""}
+        ${falhas && podeEditar ? '<div class="linha-botoes" style="margin-top:10px"><button class="btn btn--sec" type="button" id="btn-reenviar">Tentar de novo</button></div>' : ""}
       </section>
       ${d.id_externo ? `<small class="dica">ID no sistema do gabinete: ${esc(d.id_externo)}</small>` : ""}`;
 
-    $("#form-status").addEventListener("submit", async (e) => {
+    $("#form-status")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const f = Object.fromEntries(new FormData(e.target));
       if (f.status === "protocolada" && !f.numero_indicacao.trim() && !confirm("Protocolar sem o número da Indicação?")) return;
       try { await api("/api/painel/demandas/" + d.id, { method: "PATCH", body: JSON.stringify(f) }); toast("Situação atualizada"); atualizar(); abrir(d.id); }
       catch (err) { toast(err.message); }
     });
-    $("#form-texto").addEventListener("submit", async (e) => {
+    $("#form-texto")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const b = e.target.querySelector("button[type=submit]"); b.disabled = true; b.textContent = "Gerando…";
       try { await api(`/api/painel/demandas/${d.id}/indicacao`, { method: "POST", body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); toast("Documento gerado"); abrir(d.id); }
       catch (err) { toast(err.message); b.disabled = false; b.textContent = "Salvar texto e gerar documento"; }
     });
-    $("#btn-padrao").addEventListener("click", async () => {
+    $("#btn-padrao")?.addEventListener("click", async () => {
       if (!confirm("Descartar ajustes e voltar ao texto automático?")) return;
       await api(`/api/painel/demandas/${d.id}/indicacao`, { method: "POST", body: "{}" }); toast("Texto automático restaurado"); abrir(d.id);
     });
@@ -251,7 +302,16 @@
 
     $("#veu").hidden = false; $("#gaveta").hidden = false; $("#btn-fechar").focus();
   }
-  function fecharGaveta() { $("#veu").hidden = true; $("#gaveta").hidden = true; history.replaceState(null, "", location.pathname + location.search); }
+  function fecharGaveta(semHistorico) {
+    if ($("#gaveta").hidden) return;
+    $("#veu").hidden = true; $("#gaveta").hidden = true;
+    if (!semHistorico) history.replaceState(null, "", "#/" + estado.modo);
+  }
+  Painel.fecharGaveta = fecharGaveta;
+  $("#btn-fechar").addEventListener("click", () => fecharGaveta());
+  $("#veu").addEventListener("click", () => fecharGaveta());
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !document.querySelector("dialog[open]")) fecharGaveta(); });
 
-  iniciar().catch((e) => toast(e.message));
+  Painel.modulos.painel = { render };
+  Painel.modulos.demandas = { render };
 })();

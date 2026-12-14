@@ -1,7 +1,7 @@
 # Portal de Demandas — Status do projeto
 
 Gabinete do Vereador **Lucas Leoncine** — Câmara Municipal de Americana/SP
-Última atualização: 01/12/2026
+Última atualização: 14/12/2026
 
 ## Andamento
 
@@ -20,6 +20,30 @@ Gabinete do Vereador **Lucas Leoncine** — Câmara Municipal de Americana/SP
 | 11. Indicação no padrão oficial + redação por IA (prompt do gabinete) + mapa e foto | ✅ Concluída (15/11/2026) |
 | 12. Limão mais escuro + fundos com textura | ✅ Concluída (16/11/2026) — `public/styles.css`, `painel/painel.css`, demonstração publicada |
 | Testes automáticos | ✅ `npm run teste` 32/32 · `npm run teste:ia` 7/7 |
+
+## Plataforma do gabinete — Fase 1: base (14/12/2026, branch `plataforma-gestao`, ainda NÃO está no main)
+Pedido do usuário: ampliar o portal para a gestão completa do mandato, por fases (spec "prompt-plataforma-gabinete.md").
+Regras e mapa do código: `CLAUDE.md`.
+- **Migrações do banco** (`server/migracoes/`): o esquema antigo virou base congelada; cada mudança é um arquivo
+  numerado que roda uma vez. 001 numeração genérica (protocolos continuam de onde pararam), 002 marca `demo`,
+  003 usuários, sessões, permissões e auditoria. Testado sobre um banco no formato do atual.
+- **Login individual**: cada pessoa tem usuário e senha (scrypt). Senha provisória obrigatoriamente trocada no
+  primeiro acesso. Sessão por cookie seguro (12 h parado / 7 dias no máximo). Bloqueio após 10 erros.
+- **Verificação em 2 etapas** (app autenticador, QR Code) obrigatória para o Titular, opcional para os demais;
+  8 códigos de recuperação de uso único. Dispensada só no modo demonstração.
+- **Perfis e permissões**: Titular, Chefe de Gabinete, Assessor, Recepção × ver/criar/editar/excluir/exportar por área.
+  O Titular edita a matriz em Equipe → Permissões. Conferido no servidor em todas as rotas.
+- **Auditoria**: entradas (e erros), mudanças de situação, edição de Indicação, exportação de relatório, equipe e
+  permissões, com antes/depois. Equipe → Auditoria (filtros por pessoa, tipo, data e registro).
+- **Novo layout do painel**: menu lateral por grupos (Atendimento, Mandato, Gestão), "em breve" nas áreas das
+  próximas fases, busca global (tecla `/`) por protocolo, nome, telefone, rua, bairro e nº da Indicação,
+  Minha conta (senha e 2FA). Mesmas cores e fontes. No celular o menu vira gaveta.
+- **Demonstração separada do real**: tudo que é fictício tem `demo = 1`; se houver demanda real, `DADOS_DEMONSTRACAO`
+  é ignorado. Para o uso real: desligar a variável e rodar `npm run limpar-demonstracao -- --confirmar`.
+- Links antigos `/painel/#LL-2026-000123` continuam abrindo a ficha da demanda.
+- Testes: `npm run teste` 39/39 (agora com login, troca de senha, 2FA, CSRF e bloqueio) e `npm run teste:unidade` 21/21
+  (numeração com 2 processos simultâneos, migração de banco antigo, permissões de todas as rotas, TOTP RFC 6238, senhas).
+- Pendente desta fase: nada bloqueante. Ao publicar no Render, conferir o login com 2FA num celular de verdade.
 
 ## Preparação para a apresentação (01/12/2026)
 - **Dados de exemplo no painel:** com `DADOS_DEMONSTRACAO=1` (já no `render.yaml`), o portal cria 18 demandas **fictícias** ao iniciar, se o banco estiver vazio (`server/src/demonstracao.js`). Bairros, categorias e situações variados, de 4 meses atrás até hoje, com histórico e número de Indicação. Como o disco do plano gratuito é apagado ao reiniciar, os exemplos voltam sozinhos. Nomes inventados; WhatsApp `19 9 0000-00NN` (não existem). Nenhuma mensagem é disparada. **Desligar (0) em uso real.**
@@ -101,7 +125,7 @@ Gabinete do Vereador **Lucas Leoncine** — Câmara Municipal de Americana/SP
 - **Documento:** python-docx preenche marcadores `{chave}` em qualquer `.docx`, preservando a formatação; o PDF sai pelo LibreOffice.
 - **Protocolo:** `LL-AAAA-NNNNNN`, sequencial por ano, gerado em transação junto com a gravação, sem buracos.
 - **Automações:** fila em banco com reenvio (1 min a 24 h, 8 tentativas). Tipos: documento, gabinete, whatsapp, email, email_gabinete.
-- **Painel:** login HTTP Basic (`PAINEL_USUARIO`/`PAINEL_SENHA`), gráficos em HTML/CSS puro (sem CDN).
+- **Painel:** login individual com perfis e 2FA (desde a fase 1 da plataforma, 14/12/2026; antes era HTTP Basic), gráficos em HTML/CSS puro (sem CDN).
 - **Identidade visual:**
   - cores (do Instagram): marinho `#012355`/`#023475`, azul `#0F5398`, ciano `#23B7F2`, limão `#A2CF0A`;
   - fundo da página com brilhos da marca + malha de pontos; silhueta de cidade no topo (16/11/2026);
@@ -121,5 +145,4 @@ Gabinete do Vereador **Lucas Leoncine** — Câmara Municipal de Americana/SP
 
 ## Possíveis próximos passos (se o gabinete quiser)
 - Mapa de calor das demandas por coordenada no painel.
-- Vários usuários no painel, com registro de quem alterou cada demanda.
 - Envio da Indicação direto para o sistema legislativo da Câmara, se houver API.

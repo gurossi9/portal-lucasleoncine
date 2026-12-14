@@ -102,34 +102,53 @@ function limitarTaxa(chave, maximo, janelaMs) {
   if (janelas.size > 10000) for (const [k, v] of janelas) if (!v.some((t) => agora - t < janelaMs)) janelas.delete(k);
 }
 
-/** Tentativas de login erradas por IP (memória): depois do limite, o painel fica bloqueado para esse IP por um tempo. */
+/* ------------------------------------------------------------------------------------------
+ * Bloqueio por tentativas de login erradas (memória). Vale para a senha e para o código 2FA.
+ * Chaves: "ip:<ip>" e "login:<login>". Depois do limite, nem a senha certa entra até a janela passar
+ * (senão daria para continuar testando senhas durante o bloqueio).
+ * ------------------------------------------------------------------------------------------ */
 const falhasLogin = new Map();
 const LOGIN_MAX_FALHAS = 10, LOGIN_JANELA_MS = 15 * 60000;
 
-/** Autenticação HTTP Basic do painel do gabinete. Retorna o usuário ou null. */
-function autenticar(req, res) {
-  const { usuario, senha } = config.painel;
-  if (!senha) { json(res, 503, { erro: "Defina PAINEL_SENHA no arquivo .env para liberar o painel." }); return null; }
-  const ip = ipCliente(req), agora = Date.now();
-  const falhas = (falhasLogin.get(ip) || []).filter((t) => agora - t < LOGIN_JANELA_MS);
-  if (falhas.length >= LOGIN_MAX_FALHAS) {
-    // bloqueia até a senha certa: senão daria para continuar testando senhas durante o bloqueio
-    res.writeHead(429, { "Content-Type": "text/plain; charset=utf-8", "Retry-After": "900" });
-    res.end("Muitas tentativas de senha erradas. Aguarde 15 minutos e tente de novo.");
-    return null;
+function falhasRecentes(chave, agora = Date.now()) {
+  return (falhasLogin.get(chave) || []).filter((t) => agora - t < LOGIN_JANELA_MS);
+}
+/** Lança 429 se alguma das chaves passou do limite. */
+function verificarBloqueioLogin(chaves) {
+  if (chaves.some((c) => falhasRecentes(c).length >= LOGIN_MAX_FALHAS))
+    throw new ErroHttp(429, "Muitas tentativas erradas. Aguarde 15 minutos e tente de novo.");
+}
+function registrarFalhaLogin(chaves) {
+  const agora = Date.now();
+  for (const c of chaves) falhasLogin.set(c, [...falhasRecentes(c, agora), agora]);
+  if (falhasLogin.size > 10000) for (const [k, v] of falhasLogin) if (!v.some((t) => agora - t < LOGIN_JANELA_MS)) falhasLogin.delete(k);
+}
+
+/* ------------------------------------------ Cookies ------------------------------------------ */
+function lerCookies(req) {
+  const out = {};
+  for (const par of String(req.headers.cookie || "").split(";")) {
+    const i = par.indexOf("=");
+    if (i > 0) out[par.slice(0, i).trim()] = decodeURIComponent(par.slice(i + 1).trim());
   }
-  const [tipo, cred] = (req.headers.authorization || "").split(" ");
-  if (tipo === "Basic" && cred) {
-    const [u, ...s] = Buffer.from(cred, "base64").toString("utf8").split(":");
-    const igual = (a, b) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y); };
-    if (igual(u, usuario) & igual(s.join(":"), senha)) return u;
-    // só conta quando houve tentativa de senha (o navegador sempre pede a página sem senha antes)
-    falhas.push(agora); falhasLogin.set(ip, falhas);
-    if (falhasLogin.size > 10000) for (const [k, v] of falhasLogin) if (!v.some((t) => agora - t < LOGIN_JANELA_MS)) falhasLogin.delete(k);
-  }
-  res.writeHead(401, { "WWW-Authenticate": 'Basic realm="Painel do Gabinete", charset="UTF-8"', "Content-Type": "text/plain; charset=utf-8" });
-  res.end("Acesso restrito ao gabinete.");
-  return null;
+  return out;
+}
+function definirCookie(res, nome, valor, { maxAgeSeg = null } = {}) {
+  const partes = [`${nome}=${encodeURIComponent(valor)}`, "Path=/", "HttpOnly", "SameSite=Lax"];
+  if (config.urlPublica.startsWith("https://")) partes.push("Secure");
+  if (maxAgeSeg !== null) partes.push(`Max-Age=${maxAgeSeg}`);
+  const atuais = [].concat(res.getHeader("Set-Cookie") || []);
+  res.setHeader("Set-Cookie", [...atuais, partes.join("; ")]);
+}
+
+/** Pedidos que mudam dados só podem vir do próprio site (proteção contra CSRF, além do SameSite). */
+function verificarOrigem(req) {
+  if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return;
+  const origem = req.headers.origin;
+  if (!origem) return; // navegadores sempre mandam Origin em POST/PATCH; ferramentas de linha de comando não
+  let host = "";
+  try { host = new URL(origem).host; } catch { /* origem inválida */ }
+  if (host !== req.headers.host) throw new ErroHttp(403, "Origem não permitida.");
 }
 
 /** Roteador simples: rota("GET", "/api/x/:id", handler). */
@@ -149,8 +168,10 @@ function criarRoteador() {
     return null;
   };
   return { get: (p, f) => adicionar("GET", p, f), post: (p, f) => adicionar("POST", p, f),
-           patch: (p, f) => adicionar("PATCH", p, f), resolver };
+           patch: (p, f) => adicionar("PATCH", p, f), put: (p, f) => adicionar("PUT", p, f),
+           delete: (p, f) => adicionar("DELETE", p, f), resolver };
 }
 
 module.exports = { ErroHttp, MIME, cabecalhosSeguranca, json, enviarArquivo, servirEstatico, lerFormulario, lerJson,
-                   ipCliente, hashIp, limitarTaxa, autenticar, criarRoteador };
+                   ipCliente, hashIp, limitarTaxa, criarRoteador, verificarBloqueioLogin, registrarFalhaLogin,
+                   lerCookies, definirCookie, verificarOrigem };

@@ -1,0 +1,59 @@
+# Plataforma do Gabinete — Vereador Lucas Leoncine (Americana/SP)
+
+Portal de Demandas (formulário do cidadão + acompanhamento + painel) sendo ampliado, por fases, para a gestão
+completa do mandato de **um** gabinete. Spec do usuário: "prompt-plataforma-gabinete.md" (14/12/2026).
+Situação detalhada e histórico: `docs/STATUS.md`. Tudo em **português do Brasil** (código, textos, commits).
+
+## Regras do usuário (não negociáveis)
+- **Não mudar a identidade visual**: paleta, fontes (Sora + Instrument Sans), nome, logo e estilo atuais
+  (tokens no topo de `public/styles.css` e `painel/painel.css`). O redesign pendente de 11/12/2026 **não** faz parte.
+- **Não quebrar o que funciona**: formulário, protocolo `LL-AAAA-NNNNNN`, links de acompanhamento já enviados,
+  links antigos do painel `/painel/#LL-…`, geração da Indicação.
+- **Banco só muda por migração** que preserva dados (`server/migracoes/NNN_nome.js`). Nunca editar migração publicada.
+- **Stack fixa**: Node 22 (`node:sqlite`), SQLite, Python + LibreOffice para documentos, Docker. **Sem npm packages**;
+  bibliotecas de front só "vendorizadas" em arquivo único (`painel/vendor/`, com licença em `LEIA-ME.md`).
+- **Hospedagem**: Render gratuito por enquanto; não mudar sem aprovação.
+- **Segredos só em variáveis de ambiente**, nunca no código nem no front-end.
+- **Permissões checadas no servidor em toda rota**; auditoria de dados pessoais; LGPD.
+- **Dados de demonstração nunca se misturam com reais** (coluna `demo`; `DADOS_DEMONSTRACAO` é ignorado se houver dado real).
+- **Eleições desligado por padrão** (`MODULO_ELEICOES`). Posts só informativos, sem promoção pessoal.
+- **Por fase**: rodar testes, relatar (feito / como testar / pendente), atualizar este arquivo e `docs/STATUS.md`.
+- **Nada vai para o `main` sem autorização explícita.** Trabalho no branch `plataforma-gestao`.
+
+## Fases
+1. ✅ Base: migrações, login individual com perfis, 2FA do Titular, auditoria, menu lateral, busca global.
+2. Demandas e munícipes (etapas: Recebido → Em análise → Encaminhado → Aguardando resposta → Resolvido / Não atendido;
+   acompanhamento público mostra 4: Recebido / Em análise / Encaminhado ao órgão / Concluído).
+3. Público (QR Code, pedidos de agenda). 4. Documentos com IA. 5. Agenda/Google. 6. Painel/resumo IA.
+7. Mapa/Lideranças. 8. Planner. 9. Na Câmara. 10. Emendas/Prestação de contas. 11. Assistente IA.
+12. Posts/stories. 13. Eleições (off), suporte, canal de mensagem.
+
+## Arquitetura (servidor `server/src/`)
+- `db.js` abre o banco → `esquema-base.js` (esquema original congelado) → `migracoes.js` (aplica `server/migracoes/`).
+- `rotas/registro.js`: `publica(...)` e `painel(metodo, caminho, ["modulo","acao"] | "logado", fn)`.
+  Rota do painel sem permissão declarada **derruba o servidor na partida**. `ROTAS_PAINEL` é testado em
+  `testes/permissoes.test.js` (todo perfil sem permissão leva 403; sem sessão, 401).
+- `index.js`: CSRF por Origin em `/api/*`; `/api/painel/*` exige sessão (cookie `sessao`, HttpOnly, SameSite=Lax)
+  e conta sem pendências (troca de senha / 2FA do Titular).
+- `auth.js` (scrypt, sessões com hash, 2FA cifrado AES-GCM com `SEGREDO_APP`), `totp.js` (RFC 6238, sem dependências),
+  `usuarios.js` (regras: só Titular mexe em Titular; ninguém se desativa; sempre 1 Titular ativo),
+  `permissoes-padrao.js` (MODULOS, PERFIS, matriz padrão), `permissoes.js`, `auditoria.js`, `numeracao.js`
+  (`proximoNumero(tipo, ano)` atômico; protocolo usa tipo `protocolo`), `modo.js` (modo demonstração seguro), `busca.js`.
+- Perfis: `titular` (tudo, sempre), `chefe`, `assessor`, `recepcao`. Ações: ver, criar, editar, excluir, exportar.
+
+## Front do painel (`painel/`)
+- `index.html` só tem a casca; **CSP `script-src 'self'`: nada de script inline.**
+- `nucleo.js` → `window.Painel` (api, post, toast, dialogo, pode, rotas `#/modulo/params`, menu, busca global).
+- Cada módulo em `painel/modulos/<id>.js` registra `Painel.modulos[id] = { render(container, ctx) → limpeza? }`.
+  Módulo sem arquivo aparece com "em breve" (`em-breve.js`). Mostrar/ocultar botões com `Painel.pode(modulo, acao)`,
+  mas a proteção real é no servidor.
+
+## Comandos (em `server/`)
+- `npm start` · `npm run teste` (ponta a ponta, precisa python3 + python-docx; LibreOffice opcional)
+- `npm run teste:unidade` (node:test em `testes/*.test.js`) · `npm run teste:ia`
+- `npm run limpar-demonstracao -- --confirmar` (apaga só dados `demo = 1`; exige `DADOS_DEMONSTRACAO` desligado)
+
+## Render (produção de demonstração)
+Serviço `portal-lucasleoncine` (srv-dbtfu7gae00c73damvr0), plano gratuito, disco apagado a cada reinício.
+`DADOS_DEMONSTRACAO=1` → login `gabinete` / senha do `PAINEL_SENHA`; usuários de exemplo `chefe`, `assessor`, `recepcao`
+com a mesma senha; 2FA do Titular dispensado só nesse modo.

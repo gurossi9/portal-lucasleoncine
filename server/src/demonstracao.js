@@ -7,6 +7,8 @@
  */
 const { db, transacao } = require("./db");
 const config = require("./config");
+const { modoDemonstracao } = require("./modo");
+const { proximoNumero, anoBrasilia } = require("./numeracao");
 
 // [dias atrás, nome, bairro, rua, categoria, descrição, situação, nº da Indicação]
 const EXEMPLOS = [
@@ -39,20 +41,20 @@ const CAMINHO = { recebida: [], em_analise: [["em_analise", 1]], protocolada: [[
 const iso = (ms) => new Date(ms).toISOString();
 
 function popularSeVazio() {
-  if (!config.dadosDemonstracao) return 0;
+  if (!modoDemonstracao()) return 0;
   if (db.prepare("SELECT COUNT(*) n FROM demandas").get().n > 0) return 0;
   const agora = Date.now(), DIA = 86400000;
   transacao(() => {
     EXEMPLOS.forEach(([dias, nome, bairro, rua, categoria, descricao, status, numero], i) => {
       const criado = agora - dias * DIA - (i % 5) * 3600000 - 9 * 3600000;
-      const ano = Number(new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "America/Sao_Paulo" }).format(new Date(criado)));
-      const { ultimo } = db.prepare("INSERT INTO protocolo_seq(ano, ultimo) VALUES (?, 1) ON CONFLICT(ano) DO UPDATE SET ultimo = ultimo + 1 RETURNING ultimo").get(ano);
+      const ano = anoBrasilia(new Date(criado));
+      const ultimo = proximoNumero("protocolo", ano);
       const protocolo = `${config.vereador.prefixoProtocolo}-${ano}-${String(ultimo).padStart(6, "0")}`;
       const passos = CAMINHO[status].map(([s, d]) => [s, Math.min(criado + d * DIA, agora - 3600000)]);
       const atualizado = passos.length ? passos.at(-1)[1] : criado;
       const id = Number(db.prepare(`INSERT INTO demandas (protocolo, criado_em, atualizado_em, nome, whatsapp, bairro, logradouro, categoria,
-                                    descricao, status, numero_indicacao, consentimento_em)
-                                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`)
+                                    descricao, status, numero_indicacao, consentimento_em, demo)
+                                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,1)`)
         .run(protocolo, iso(criado), iso(atualizado), nome, "551990000" + String(10 + i).padStart(4, "0"), bairro, rua, categoria,
              descricao, status, numero ? `${numero}/${ano}` : null, iso(criado)).lastInsertRowid);
       const hist = db.prepare("INSERT INTO historico (demanda_id, criado_em, status, nota, usuario) VALUES (?,?,?,?,?)");

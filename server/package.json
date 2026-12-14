@@ -12,7 +12,9 @@
     "dev": "node --disable-warning=ExperimentalWarning --watch src/index.js",
     "modelo": "python3 scripts/gerar_modelo_indicacao.py templates/indicacao.docx",
     "teste": "node --disable-warning=ExperimentalWarning scripts/teste-ponta-a-ponta.js",
-    "teste:ia": "node --disable-warning=ExperimentalWarning scripts/teste-redacao-ia.js"
+    "teste:ia": "node --disable-warning=ExperimentalWarning scripts/teste-redacao-ia.js",
+    "teste:unidade": "node --disable-warning=ExperimentalWarning --test testes/*.test.js",
+    "limpar-demonstracao": "node --disable-warning=ExperimentalWarning scripts/limpar-demonstracao.js"
   },
   "optionalDependencies": {}
 }

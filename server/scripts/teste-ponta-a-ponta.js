@@ -17,7 +17,12 @@ const assert = require("node:assert/strict");
 const SEGREDO = "segredo-de-teste";
 const PORTA = 3900 + Math.floor(Math.random() * 90);
 const base = `http://127.0.0.1:${PORTA}`;
-const auth = "Basic " + Buffer.from("gabinete:senha-teste").toString("base64");
+const SENHA_NOVA = "uma-frase-bem-comprida-2026";
+const T = require("../src/totp");
+let cookie = "";
+const hdr = () => ({ Cookie: cookie });
+const postJson = (url, corpo, extra = {}) => fetch(base + url, { method: "POST", headers: { "Content-Type": "application/json", ...hdr(), ...extra }, body: JSON.stringify(corpo || {}) });
+const pegarCookie = (r) => { const c = r.headers.getSetCookie().find((x) => x.startsWith("sessao=")); if (c) cookie = c.split(";")[0]; };
 const temPdf = (() => { try { execFileSync("soffice", ["--version"], { stdio: "ignore" }); return true; } catch { return false; } })();
 
 const recebidos = { webhook: [], whatsapp: [] };
@@ -128,40 +133,73 @@ const demandaBase = {
     assert.equal(z1.corpo.number, "5519998887766"); assert.equal(z1.apikey, "chave"); assert.match(z1.corpo.text, /Iluminação/);
     ok("WhatsApp de confirmação enviado com o protocolo");
 
-    // 5. Painel: autenticação, documento, estatísticas
-    assert.equal((await fetch(base + "/painel/")).status, 401); ok("painel exige login (401 sem senha)");
-    assert.equal((await fetch(base + "/api/painel/resumo", { headers: { Authorization: "Basic " + Buffer.from("gabinete:errada").toString("base64") } })).status, 401); ok("senha errada é recusada");
-    assert.equal((await fetch(base + "/painel/", { headers: { Authorization: auth } })).status, 200); ok("painel abre com a senha correta");
+    // 5. Painel: login individual, troca de senha obrigatória e 2FA do Titular
+    assert.equal((await fetch(base + "/painel/")).status, 200); ok("tela do painel abre (os dados exigem login)");
+    assert.equal((await fetch(base + "/api/painel/resumo")).status, 401); ok("API do painel exige login (401 sem sessão)");
+    r = await postJson("/api/auth/entrar", { login: "gabinete", senha: "errada" });
+    assert.equal(r.status, 401); ok("senha errada é recusada");
+    r = await postJson("/api/auth/entrar", { login: "gabinete", senha: "senha-teste" }, { Origin: "https://site-malicioso.example" });
+    assert.equal(r.status, 403); ok("login vindo de outro site é recusado (CSRF)");
+    r = await postJson("/api/auth/entrar", { login: "gabinete", senha: "senha-teste" });
+    assert.equal(r.status, 200); pegarCookie(r);
+    assert.match(r.headers.getSetCookie().join(), /HttpOnly/i); ok("login com a senha inicial cria sessão (cookie HttpOnly)");
+    let eu = await (await fetch(base + "/api/auth/eu", { headers: hdr() })).json();
+    assert.deepEqual(eu.pendencias.sort(), ["ativar_2fa", "trocar_senha"]);
+    r = await fetch(base + "/api/painel/resumo", { headers: hdr() });
+    assert.equal(r.status, 403); assert.ok((await r.json()).pendencias); ok("primeiro acesso: painel travado até trocar a senha e ativar 2FA");
+    assert.equal((await postJson("/api/auth/senha", { atual: "senha-teste", nova: "gabinete123" })).status, 422); ok("senha fraca é recusada");
+    assert.equal((await postJson("/api/auth/senha", { atual: "senha-teste", nova: SENHA_NOVA })).status, 200);
+    const ini = await (await postJson("/api/auth/2fa/iniciar")).json();
+    assert.match(ini.uri, /^otpauth:\/\/totp\//);
+    assert.equal((await postJson("/api/auth/2fa/ativar", { codigo: "000000" })).status, 422);
+    r = await postJson("/api/auth/2fa/ativar", { codigo: T.codigoTotp(ini.segredo, T.passoAtual()) });
+    assert.equal(r.status, 200); const codigosRec = (await r.json()).codigos_recuperacao; assert.equal(codigosRec.length, 8);
+    eu = await (await fetch(base + "/api/auth/eu", { headers: hdr() })).json();
+    assert.deepEqual(eu.pendencias, []); ok("senha trocada e 2FA ativado (8 códigos de recuperação)");
+    await postJson("/api/auth/sair"); const cookieVelho = cookie;
+    assert.equal((await fetch(base + "/api/painel/resumo", { headers: hdr() })).status, 401); ok("sair encerra a sessão no servidor");
+    r = await postJson("/api/auth/entrar", { login: "gabinete", senha: SENHA_NOVA });
+    const etapa = await r.json(); assert.equal(etapa.etapa, "2fa"); assert.ok(!r.headers.getSetCookie().some((c) => c.startsWith("sessao=") && !c.startsWith("sessao=;")));
+    ok("com 2FA, a senha sozinha não abre o painel");
+    assert.equal((await postJson("/api/auth/2fa", { desafio: etapa.desafio, codigo: "123456" })).status, 401);
+    r = await postJson("/api/auth/2fa", { desafio: etapa.desafio, codigo: codigosRec[0] });
+    assert.equal(r.status, 200); pegarCookie(r); assert.notEqual(cookie, cookieVelho); ok("entrou com código de recuperação");
+    r = await postJson("/api/auth/entrar", { login: "gabinete", senha: SENHA_NOVA });
+    assert.equal((await postJson("/api/auth/2fa", { desafio: (await r.json()).desafio, codigo: codigosRec[0] })).status, 401);
+    ok("código de recuperação não vale duas vezes");
+    assert.equal((await fetch(base + "/api/painel/resumo", { headers: hdr() })).status, 200); ok("painel liberado com a sessão");
+    const aud = await (await fetch(base + "/api/painel/auditoria?acao=login", { headers: hdr() })).json();
+    assert.ok(aud.linhas.some((l) => l.acao === "login.falhou") && aud.linhas.some((l) => l.acao === "login")); ok("auditoria registra entradas e falhas");
 
-    const lista = await (await fetch(base + "/api/painel/demandas?busca=" + d1.protocolo, { headers: { Authorization: auth } })).json();
+    const lista = await (await fetch(base + "/api/painel/demandas?busca=" + d1.protocolo, { headers: hdr() })).json();
     const id1 = lista.linhas[0].id;
-    await esperarAte(async () => { const d = await (await fetch(`${base}/api/painel/demandas/${id1}`, { headers: { Authorization: auth } })).json(); return d.tem_docx && (!temPdf || d.tem_pdf); }, 90000);
-    r = await fetch(`${base}/api/painel/demandas/${id1}/indicacao.docx`, { headers: { Authorization: auth } });
+    await esperarAte(async () => { const d = await (await fetch(`${base}/api/painel/demandas/${id1}`, { headers: hdr() })).json(); return d.tem_docx && (!temPdf || d.tem_pdf); }, 90000);
+    r = await fetch(`${base}/api/painel/demandas/${id1}/indicacao.docx`, { headers: hdr() });
     const docx = Buffer.from(await r.arrayBuffer());
     assert.equal(docx.slice(0, 2).toString(), "PK"); ok(`Indicação .docx gerada (${(docx.length / 1024).toFixed(0)} KB)`);
     if (temPdf) {
-      r = await fetch(`${base}/api/painel/demandas/${id1}/indicacao.pdf`, { headers: { Authorization: auth } });
+      r = await fetch(`${base}/api/painel/demandas/${id1}/indicacao.pdf`, { headers: hdr() });
       assert.equal(Buffer.from(await r.arrayBuffer()).slice(0, 4).toString(), "%PDF"); ok("Indicação .pdf gerada");
     }
-    assert.equal((await fetch(`${base}/api/painel/demandas/${id1}/foto`, { headers: { Authorization: auth } })).status, 200); ok("foto disponível no painel");
+    assert.equal((await fetch(`${base}/api/painel/demandas/${id1}/foto`, { headers: hdr() })).status, 200); ok("foto disponível no painel");
     assert.equal((await fetch(`${base}/api/painel/demandas/${id1}/foto`)).status, 401); ok("foto NÃO é pública (exige login)");
 
-    const res = await (await fetch(base + "/api/painel/resumo", { headers: { Authorization: auth } })).json();
+    const res = await (await fetch(base + "/api/painel/resumo", { headers: hdr() })).json();
     assert.equal(res.kpi.total, 4);
     assert.deepEqual(res.por_bairro.map((b) => [b.bairro, b.total]).slice(0, 1), [["Praia Azul", 2]]);
     assert.equal(res.por_categoria.find((c) => c.categoria === "tapa_buracos").total, 2);
     ok("estatísticas: 4 demandas, Praia Azul lidera com 2, tapa-buracos = 2");
-    const filtrado = await (await fetch(base + "/api/painel/resumo?categoria=tapa_buracos", { headers: { Authorization: auth } })).json();
+    const filtrado = await (await fetch(base + "/api/painel/resumo?categoria=tapa_buracos", { headers: hdr() })).json();
     assert.equal(filtrado.kpi.total, 2); assert.equal(filtrado.por_bairro.length, 2); ok("filtro por categoria funciona");
 
-    const csvBytes = Buffer.from(await (await fetch(base + "/api/painel/relatorio.csv", { headers: { Authorization: auth } })).arrayBuffer());
+    const csvBytes = Buffer.from(await (await fetch(base + "/api/painel/relatorio.csv", { headers: hdr() })).arrayBuffer());
     assert.deepEqual([...csvBytes.slice(0, 3)], [0xef, 0xbb, 0xbf]); // BOM: Excel abre acentos corretamente
     const csv = csvBytes.toString("utf8").slice(1);
     assert.ok(csv.startsWith("Protocolo;")); assert.equal(csv.trim().split("\r\n").length, 5); ok("relatório CSV (Excel) com cabeçalho + 4 linhas");
 
     // 6. Mudança de status → aviso + webhook + documento numerado
     const antesZap = recebidos.whatsapp.length, antesHook = recebidos.webhook.length;
-    r = await fetch(`${base}/api/painel/demandas/${id1}`, { method: "PATCH", headers: { Authorization: auth, "Content-Type": "application/json" },
+    r = await fetch(`${base}/api/painel/demandas/${id1}`, { method: "PATCH", headers: { ...hdr(), "Content-Type": "application/json" },
       body: JSON.stringify({ status: "protocolada", numero_indicacao: "1234/2026", nota: "Lida em plenário" }) });
     assert.equal(r.status, 200);
     await esperarAte(async () => recebidos.whatsapp.length > antesZap && recebidos.webhook.length > antesHook);
@@ -175,13 +213,12 @@ const demandaBase = {
     assert.equal(pub.status, "Indicação protocolada"); assert.equal(pub.historico.length, 2); assert.equal(pub.nome, undefined);
     ok("consulta pública mostra situação e histórico, sem dados pessoais");
 
-    // 8. Login do painel: bloqueia depois de 10 senhas erradas, inclusive para a senha certa
-    const errada = "Basic " + Buffer.from("gabinete:chute").toString("base64");
-    let tentativas = 0, st = 401; // testes anteriores já podem ter usado uma tentativa errada
-    while (st === 401 && tentativas < 20) { st = (await fetch(`${base}/api/painel/resumo`, { headers: { Authorization: errada } })).status; tentativas++; }
-    assert.equal(st, 429); assert.ok(tentativas <= 11 && tentativas >= 9, `bloqueou na tentativa ${tentativas}`);
-    assert.equal((await fetch(`${base}/api/painel/resumo`, { headers: { Authorization: auth } })).status, 429);
-    ok("login do painel bloqueado depois de 10 senhas erradas");
+    // 8. Login: bloqueia depois de 10 senhas erradas, inclusive para a senha certa
+    let tentativas = 0, st = 401; // testes anteriores já usaram algumas tentativas erradas
+    while (st === 401 && tentativas < 20) { st = (await postJson("/api/auth/entrar", { login: "gabinete", senha: "chute" })).status; tentativas++; }
+    assert.equal(st, 429); assert.ok(tentativas <= 11, `bloqueou na tentativa ${tentativas}`);
+    assert.equal((await postJson("/api/auth/entrar", { login: "gabinete", senha: SENHA_NOVA })).status, 429);
+    ok("login bloqueado depois de 10 senhas erradas");
 
     console.log("\nTODOS OS TESTES PASSARAM ✅");
     process.exitCode = 0;

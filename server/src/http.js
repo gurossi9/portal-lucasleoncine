@@ -27,7 +27,7 @@ function cabecalhosSeguranca(res) {
   res.setHeader("Permissions-Policy", "geolocation=(self), camera=(self)");
   res.setHeader("Content-Security-Policy",
     "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; " +
-    "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: " + ORIGEM_TILES + "; " +
+    "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: " + ORIGEM_TILES + "; media-src 'self' blob:; " +
     // ViaCEP (busca por CEP no formulário) e o mapa do Google Maps mostrado com o endereço
     "connect-src 'self' https://viacep.com.br; frame-src https://maps.google.com https://www.google.com; " +
     "frame-ancestors 'none'; base-uri 'self'; form-action 'self'");

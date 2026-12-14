@@ -857,3 +857,46 @@ kbd { font-family: inherit; font-size: .88em; padding: 0 5px; border: 1px solid 
   .as-conversas { max-height: 160px; }
   .as-chat { height: calc(100vh - 150px); }
 }
+
+/* ---------- Fase 12: Posts e stories ---------- */
+.ps-regra { margin: -4px 0 12px; }
+.ps-aniv { padding: 14px 16px; margin-bottom: 12px; }
+.ps-aniv h2 { margin-bottom: 8px; }
+.ps-aniv__lista { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.ps-aniv__lista li { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid var(--borda); }
+.ps-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 14px; }
+.ps-grade > .vazio { grid-column: 1 / -1; }
+.ps-card { display: flex; flex-direction: column; gap: 8px; padding: 10px; text-decoration: none; color: inherit; }
+.ps-card:hover { box-shadow: 0 0 0 2px var(--ciano); }
+.ps-mini { width: 100%; height: auto; border-radius: 10px; background: var(--marinho); aspect-ratio: 4 / 5; }
+.ps-mini--story { aspect-ratio: 9 / 16; }
+.ps-card__corpo { display: grid; gap: 3px; }
+.ps-card__corpo small { color: var(--tinta-3); }
+.ps-modelos { border: 0; padding: 0; margin: 0 0 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.ps-modelos legend { font-weight: 600; margin-bottom: 6px; }
+.ps-modelo { display: flex; align-items: center; gap: 8px; border: 1px solid var(--borda); border-radius: 10px; padding: 8px 10px; cursor: pointer; }
+.ps-modelo:has(input:checked) { border-color: var(--azul); background: var(--azul-suave-2); }
+.ps-editor { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); gap: 14px; align-items: start; }
+.ps-palco { padding: 14px; position: sticky; top: 76px; }
+.ps-tela { display: grid; place-items: center; background: var(--azul-suave); border-radius: 12px; padding: 10px; }
+#ps-canvas { max-width: 100%; max-height: 68vh; width: auto; height: auto; border-radius: 8px; touch-action: none; cursor: grab; box-shadow: 0 4px 18px rgb(1 35 85 / .18); }
+#ps-canvas:focus-visible { outline: 3px solid var(--ciano); outline-offset: 3px; }
+.ps-laminas { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+.ps-laminas .chip.ativo { background: var(--azul); border-color: var(--azul); color: #fff; }
+.ps-ajuste { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 8px 0; }
+.ps-ajuste label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.ps-baixar { margin-top: 8px; }
+.ps-lado { display: grid; gap: 12px; }
+.ps-secao { padding: 14px 16px; }
+.ps-secao h2 { margin-bottom: 10px; }
+.ps-form { display: grid; gap: 10px; }
+.ps-form label, .ps-slot { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--tinta-2); }
+.ps-form input, .ps-form select, .ps-form textarea, .ps-slot select { border: 1px solid var(--borda); border-radius: 8px; padding: 8px 10px; background: #fff; font-weight: 400; color: var(--tinta); }
+.ps-slot { margin-bottom: 10px; }
+.ps-enviar { margin-top: 4px; }
+.ps-salvo { text-align: right; }
+@media (max-width: 960px) {
+  .ps-editor { grid-template-columns: 1fr; }
+  .ps-palco { position: static; }
+  #ps-canvas { max-height: 60vh; }
+}

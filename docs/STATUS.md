@@ -21,6 +21,29 @@ Gabinete do Vereador **Lucas Leoncine** — Câmara Municipal de Americana/SP
 | 12. Limão mais escuro + fundos com textura | ✅ Concluída (16/11/2026) — `public/styles.css`, `painel/painel.css`, demonstração publicada |
 | Testes automáticos | ✅ `npm run teste` 32/32 · `npm run teste:ia` 7/7 |
 
+## Plataforma do gabinete — Fase 12: Posts e stories (14/12/2026, branch `plataforma-gestao`, ainda NÃO está no main)
+- **Menu Mandato › Posts e stories** (`#/posts`): artes a partir de **8 modelos** (ação/entrega, agenda do dia, projeto, recado,
+  número/indicador, evento, aniversário, antes e depois), nas cores e fontes do portal (marinho/azul/ciano/lima, Sora + Instrument Sans)
+  e com a marca do gabinete (selo + "Gabinete do Vereador…" + @instagram de Dados do mandato ou o nome da Câmara).
+- **Formatos**: feed 4:5 (PNG/JPG), **story 9:16 em vídeo animado** de 7 s (MP4 gravado no próprio navegador: Chrome, Edge e Safari;
+  em navegador que só grava WebM, o servidor converte se tiver `ffmpeg`, senão baixa WebM) e **carrossel** com lâminas numeradas
+  ("2/5"; capa com o modelo, demais lâminas com título/texto/foto), baixado em `.zip` com um PNG por lâmina.
+- **Editor**: arrastar foto, texto e marca na prévia (mouse, dedo ou setas do teclado), tamanho de cada elemento, "Restaurar posições";
+  campos por modelo; fotos enviadas (JPG/PNG/WEBP) ou da demanda de origem; gravação automática com controle de versão.
+- **Legenda e hashtags** por IA (regras: informativo, impessoal, sem voto/partido/elogio, sem dado pessoal; campos mascarados) ou
+  automáticas por modelo sem IA. **Alerta** quando o texto parece campanha ou promoção pessoal ("vote", "candidato", "eu fiz",
+  "graças ao vereador"…); não bloqueia, avisa.
+- **Aniversário em 1 clique**: lista de aniversariantes do dia (munícipes com nascimento; exige ver Munícipes) → arte com o primeiro
+  nome (sem "Dona/Seu/Dr.") + botão "Mensagem no WhatsApp" (via `CanalMensagem`). A arte é para enviar à pessoa, não para publicar.
+- **A partir de demanda resolvida**: botão "Criar arte" na ficha → antes e depois (fotos da demanda) ou ação/entrega; leva só assunto,
+  rua e bairro (nunca nome, telefone ou número da casa).
+- Migração `013_posts.js` (`posts`, `posts_imagens`); fotos em `dados/posts/<id>/`. Demonstração: 3 artes de exemplo e um aniversariante
+  fictício no dia; `limpar-demonstracao` apaga artes `demo = 1` e as fotos delas.
+- Testes: `testes/fase12.test.js` (7). Unidade 105/105. Navegador: lista, aniversário, nova arte, upload, arraste, legenda, alerta,
+  PNG/JPG, vídeo MP4 (H.264 1080×1920, 7 s), carrossel .zip (4 PNGs 1080×1350), arte da demanda, celular sem rolagem lateral.
+- Pendente/decisão: `ffmpeg` **não** foi incluído no Dockerfile (pesa na imagem; os navegadores principais já gravam MP4). Se o gabinete
+  usar Firefox, dá para incluir depois (`apt-get install ffmpeg`).
+
 ## Plataforma do gabinete — Fase 11: Assistente IA (14/12/2026, branch `plataforma-gestao`, ainda NÃO está no main)
 - **Chat** (menu Assistente, `#/assistente`): responde com **números do banco**, por "chamadas de ferramenta" (contar/listar demandas
   por assunto, bairro, período e etapa; paradas há N dias; detalhe de uma demanda; munícipes; agenda; Na Câmara; emendas; prestação de

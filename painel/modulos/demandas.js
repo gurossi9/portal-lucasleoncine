@@ -326,6 +326,7 @@
 
     $("#topo-acoes").innerHTML = `${podeEditar && d.tem_whatsapp ? '<button type="button" class="btn btn--verde" id="f-zap">Avisar pelo WhatsApp</button>' : ""}
       ${Painel.pode("assistente", "criar") ? '<button type="button" class="btn btn--sec" id="f-resumir">Resumir</button><button type="button" class="btn btn--sec" id="f-sugerir">Sugerir resposta</button>' : ""}
+      ${d.etapa === "resolvido" && Painel.pode("posts", "criar") ? '<button type="button" class="btn btn--sec" id="f-arte">Criar arte</button>' : ""}
       <button type="button" class="btn btn--sec" id="f-pdf">Exportar PDF</button>`;
 
     container.innerHTML = `
@@ -525,6 +526,10 @@
     $("#f-pdf")?.addEventListener("click", () => window.print());
     $("#f-zap")?.addEventListener("click", seguro(() => avisarWhatsapp(d, cat, recarregar)));
     $("#f-resumir")?.addEventListener("click", () => Painel.perguntarAssistente?.(`Resuma a demanda ${d.protocolo}`));
+    $("#f-arte")?.addEventListener("click", async () => {
+      try { const a = await Painel.post("/api/painel/posts/da-demanda", { demanda: d.id }); location.hash = "#/posts/" + a.id; }
+      catch (e) { Painel.toast(e.message); }
+    });
     $("#f-sugerir")?.addEventListener("click", () => Painel.perguntarAssistente?.(`Sugira uma resposta ao cidadão para a demanda ${d.protocolo}`));
   }
 

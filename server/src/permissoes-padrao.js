@@ -25,7 +25,7 @@ const MODULOS = {
   auditoria:  { nome: "Auditoria", grupo: null, fase: 1 },
   liderancas: { nome: "Lideranças", grupo: null, fase: 7 },
   emendas:    { nome: "Emendas", grupo: null, fase: 10 },
-  posts:      { nome: "Posts e stories", grupo: null, fase: 12 },
+  posts:      { nome: "Posts e stories", grupo: "Mandato", fase: 12 },
   suporte:    { nome: "Suporte", grupo: null, fase: 13 },
 };
 

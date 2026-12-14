@@ -180,6 +180,7 @@ function popularSeVazio() {
   }
   popularMapaDemo();
   popularPlannerDemo();
+  popularPostsDemo();
   console.log(`[demonstração] ${EXEMPLOS.length} demandas e ${EXEMPLOS.length + PESSOAS.length} munícipes fictícios criados (DADOS_DEMONSTRACAO=1).`);
   return EXEMPLOS.length;
 }
@@ -277,6 +278,30 @@ function popularPlannerDemo() {
   for (const pg of paginas) {
     const r = P.criar(pg, null);
     db.prepare("UPDATE planner_paginas SET demo = 1 WHERE id = ?").run(r.id);
+  }
+}
+
+/** Fase 12: artes de exemplo e um aniversariante fictício hoje (para mostrar a arte de aniversário em 1 clique). */
+function popularPostsDemo() {
+  const hoje = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  const m = db.prepare("SELECT id, nascimento FROM municipes WHERE demo = 1 AND nascimento IS NOT NULL ORDER BY id LIMIT 1 OFFSET 3").get();
+  if (m) db.prepare("UPDATE municipes SET nascimento = ? WHERE id = ?").run(m.nascimento.slice(0, 5) + hoje.slice(5), m.id);
+  const ins = db.prepare("INSERT INTO posts (titulo, modelo, formato, dados, legenda, hashtags, status, demo) VALUES (?,?,?,?,?,?,?,1)");
+  const exemplos = [
+    ["Agenda de segunda", "agenda", "story", { campos: { data: "Segunda, 15/12", titulo: "Compromissos do gabinete", itens: "9h — Visita à UBS do Jardim da Paz\n11h — Reunião com moradores do São Vito\n14h — Sessão ordinária na Câmara\n17h — Atendimento no gabinete" } }, "rascunho"],
+    ["Pedidos atendidos no ano", "numero", "feed", { campos: { numero: "128", titulo: "pedidos de moradores resolvidos em 2026", texto: "Iluminação, tapa-buracos, poda e calçadas: cada pedido acompanhado do protocolo à solução." } }, "pronto"],
+    ["Como pedir pelo formulário", "carrossel", null, null, null],
+  ];
+  for (const [titulo, modelo, formato, dados, status] of exemplos) {
+    if (modelo === "carrossel") {
+      ins.run(titulo, "recado", "carrossel", JSON.stringify({ campos: { titulo: "Como fazer um pedido ao gabinete", texto: "Em 3 passos, pelo celular, e com acompanhamento pelo protocolo." },
+        slides: [{ titulo: "1. Abra o formulário", texto: "O link está na bio do Instagram e no QR Code dos cartazes." },
+          { titulo: "2. Conte o que precisa", texto: "Escolha o assunto, o bairro e, se quiser, envie uma foto." },
+          { titulo: "3. Acompanhe", texto: "Você recebe um protocolo LL e vê cada etapa até a solução." }] }),
+        null, null, "rascunho");
+      continue;
+    }
+    ins.run(titulo, modelo, formato, JSON.stringify(dados), null, null, status);
   }
 }
 

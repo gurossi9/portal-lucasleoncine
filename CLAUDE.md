@@ -69,7 +69,12 @@ Situação detalhada e histórico: `docs/STATUS.md`. Tudo em **português do Bra
    Arquivo lido localmente (`pdftotext`, poppler-utils no Dockerfile; planilha por `planilha.js`), nunca vai para a IA. Ações
    (`acoes_assistente`: proposta → executada → desfeita/descartada) só com Confirmar; desfazer só o que ninguém mexeu.
    Conversa é do dono (404 para outros); `ASSISTENTE_RETENCAO_DIAS`, `ASSISTENTE_LIMITE_HORA`. `Painel.perguntarAssistente(texto)`.
-12. Posts/stories. 13. Eleições (off), suporte, canal de mensagem.
+12. ✅ Posts e stories (migração 013; `posts.js`, `rotas/posts.js`; front `modulos/posts-modelos.js` = desenho em canvas dos 8 modelos,
+   vídeo por MediaRecorder e zip próprio; `modulos/posts.js` = lista/editor): projeto da arte em `posts.dados` JSON
+   `{campos, imagens:{slot:{src}}, elementos:{nome:{dx,dy,s}}, slides:[…]}`; `sanitizar` só aceita `src` do painel (`SRC_OK`);
+   `alertas()` avisa promoção pessoal/campanha; legenda IA mascarada (aniversário nunca vai à IA); `doAniversario` (primeiro nome sem
+   tratamento, WhatsApp via `CanalMensagem`); `daDemanda` só resolvida, sem dado pessoal; WebM→MP4 opcional por `ffmpeg` (não está no Docker).
+13. Eleições (off), suporte, canal de mensagem.
 
 ## Arquitetura (servidor `server/src/`)
 - `db.js` abre o banco → `esquema-base.js` (esquema original congelado) → `migracoes.js` (aplica `server/migracoes/`).

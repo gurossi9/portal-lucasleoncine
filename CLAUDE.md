@@ -74,7 +74,11 @@ Situação detalhada e histórico: `docs/STATUS.md`. Tudo em **português do Bra
    `{campos, imagens:{slot:{src}}, elementos:{nome:{dx,dy,s}}, slides:[…]}`; `sanitizar` só aceita `src` do painel (`SRC_OK`);
    `alertas()` avisa promoção pessoal/campanha; legenda IA mascarada (aniversário nunca vai à IA); `doAniversario` (primeiro nome sem
    tratamento, WhatsApp via `CanalMensagem`); `daDemanda` só resolvida, sem dado pessoal; WebM→MP4 opcional por `ffmpeg` (não está no Docker).
-13. Eleições (off), suporte, canal de mensagem.
+13. ✅ Eleições/suporte/canal (migração 014; `suporte.js`, `rotas/suporte.js` (também `/api/painel/eleicoes`); front `modulos/suporte.js`,
+   `modulos/eleicoes.js`, link `#menu-suporte` no rodapé): Eleições só estrutura, `pode` nega tudo com `MODULO_ELEICOES` desligado;
+   chamados de suporte (dono vê os seus, `suporte editar` vê todos e responde; avisos; e-mail opcional `SUPORTE_EMAIL`);
+   **todo link de WhatsApp sai de `CanalMensagem`** (`preparar`, `conversa`; `CANAL_MENSAGEM=oficial` reservado) — testado em `fase13.test.js`.
+Todas as 13 fases estão no branch `plataforma-gestao`; ir para o `main` depende de autorização do usuário.
 
 ## Arquitetura (servidor `server/src/`)
 - `db.js` abre o banco → `esquema-base.js` (esquema original congelado) → `migracoes.js` (aplica `server/migracoes/`).

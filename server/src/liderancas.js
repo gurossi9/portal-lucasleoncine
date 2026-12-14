@@ -23,6 +23,7 @@ function paraApi(l) {
   if (!l) return null;
   return {
     id: l.id, nome: l.nome, municipe_id: l.municipe_id, telefone: l.telefone, telefone_formatado: l.telefone ? formatarTelefone(l.telefone) : null,
+    conversa_url: l.telefone ? require("./canal-mensagem").CanalMensagem.conversa?.(l.telefone) ?? null : null,
     email: l.email, endereco: l.endereco, bairro: l.bairro, regioes: JSON.parse(l.regioes || "[]"),
     latitude: l.latitude, longitude: l.longitude, geo_origem: l.geo_origem, observacoes: l.observacoes,
     ativo: !!l.ativo, demo: !!l.demo, criado_em: l.criado_em, atualizado_em: l.atualizado_em,

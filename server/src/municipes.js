@@ -36,6 +36,7 @@ function paraApi(m) {
   if (!m) return null;
   return {
     id: m.id, nome: m.nome, telefone: m.telefone, telefone_formatado: formatarTelefone(m.telefone), whatsapp: ehCelular(m.telefone),
+    conversa_url: require("./canal-mensagem").CanalMensagem.conversa?.(m.telefone) ?? null,
     email: m.email, endereco: m.endereco, bairro: m.bairro, latitude: m.latitude, longitude: m.longitude,
     nascimento: m.nascimento, etiquetas: JSON.parse(m.etiquetas || "[]"), observacoes: m.observacoes,
     origem: m.origem, origem_nome: ORIGENS[m.origem] || m.origem, privacidade_em: m.privacidade_em,

@@ -21,6 +21,21 @@ Gabinete do Vereador **Lucas Leoncine** — Câmara Municipal de Americana/SP
 | 12. Limão mais escuro + fundos com textura | ✅ Concluída (16/11/2026) — `public/styles.css`, `painel/painel.css`, demonstração publicada |
 | Testes automáticos | ✅ `npm run teste` 32/32 · `npm run teste:ia` 7/7 |
 
+## Plataforma do gabinete — Fase 13: Eleições (desligado), Suporte e canal de mensagem (14/12/2026, branch `plataforma-gestao`, ainda NÃO está no main)
+- **Eleições**: só a estrutura. Com `MODULO_ELEICOES=0` (padrão) o módulo não aparece no menu e a rota responde 403 até para o Titular.
+  Ligado, mostra "Módulo reservado", sem nenhuma função e sem usar dados do gabinete, até o escopo ser definido com o jurídico.
+- **Suporte** (link "Ajuda e suporte" no rodapé do menu, `#/suporte`): qualquer perfil abre chamado (dúvida, problema, sugestão);
+  a tela de origem vai junto (protocolo trocado por "…"). Titular e Chefe veem todos, respondem e mudam a situação
+  (Aberto → Em andamento → Respondido → Fechado); cada pessoa vê só os seus. Aviso no sino para quem atende e para o autor quando
+  há resposta; e-mail para `SUPORTE_EMAIL` se `EMAIL_PROVEDOR` estiver configurado. Limite de 5 chamados em 10 min por pessoa.
+  Migração `014_suporte.js`.
+- **WhatsApp oficial (preparação)**: todo link de WhatsApp do painel passa por `CanalMensagem` (`canal-mensagem.js`): avisos de
+  demanda, pedidos de agenda, aniversário, resposta sugerida pelo Assistente e os botões "WhatsApp" de munícipe e liderança
+  (`conversa_url`). O contrato do canal está documentado no arquivo; `CANAL_MENSAGEM=oficial` está reservado e, enquanto não for
+  implementado, o painel continua no wa.me. Um teste garante que nenhum outro arquivo monta link `wa.me` por conta própria.
+- Testes: `testes/fase13.test.js` (3). Unidade 108/108; `npm run teste` passou. Navegador: recepção abre chamado, Titular recebe aviso
+  e responde, autor é avisado; Eleições fora do menu; celular sem rolagem lateral.
+
 ## Plataforma do gabinete — Fase 12: Posts e stories (14/12/2026, branch `plataforma-gestao`, ainda NÃO está no main)
 - **Menu Mandato › Posts e stories** (`#/posts`): artes a partir de **8 modelos** (ação/entrega, agenda do dia, projeto, recado,
   número/indicador, evento, aniversário, antes e depois), nas cores e fontes do portal (marinho/azul/ciano/lima, Sora + Instrument Sans)

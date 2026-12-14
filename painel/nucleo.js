@@ -139,6 +139,8 @@
     $("#menu-gabinete").textContent = eu.gabinete.nome;
     $("#faixa-demo").hidden = !eu.demonstracao;
     $("#menu-eu").innerHTML = `<span class="avatar" aria-hidden="true">${esc(iniciais(eu.usuario.nome))}</span><span><strong>${esc(eu.usuario.nome)}</strong><small>${esc(eu.usuario.perfil_nome)}</small></span>`;
+    $("#menu-suporte").hidden = !Painel.pode("suporte");
+    $("#menu-suporte").onclick = () => sessionStorage.setItem("suporte.origem", location.hash.slice(0, 80));
     $("#menu-eu").setAttribute("aria-label", `Minha conta: ${eu.usuario.nome}, ${eu.usuario.perfil_nome}`);
 
     const grupos = {};

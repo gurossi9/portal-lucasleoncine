@@ -105,7 +105,7 @@
       if (!vivo) return;
       document.title = `${l.nome} | Lideranças`;
       const podeEditar = Painel.pode("liderancas", "editar");
-      $("#topo-acoes").innerHTML = (l.telefone ? `<a class="btn btn--verde" href="https://wa.me/${esc(l.telefone)}" target="_blank" rel="noopener">WhatsApp</a>` : "") +
+      $("#topo-acoes").innerHTML = (l.conversa_url ? `<a class="btn btn--verde" href="${esc(l.conversa_url)}" target="_blank" rel="noopener">WhatsApp</a>` : "") +
         (l.latitude != null && Painel.pode("mapa") ? '<button class="btn btn--sec" type="button" id="lf-mapa">Ver no mapa</button>' : "") +
         (podeEditar ? '<button class="btn btn--sec" type="button" id="lf-editar">Editar</button>' : "") +
         (Painel.pode("liderancas", "excluir") ? '<button class="btn btn--sec btn--perigo" type="button" id="lf-excluir">Excluir</button>' : "");

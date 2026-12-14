@@ -126,7 +126,7 @@
       if (!vivo) return;
       document.title = `${m.nome} | Munícipes`;
       const podeEditar = Painel.pode("municipes", "editar") && !m.anonimizado, podeExcluir = Painel.pode("municipes", "excluir") && !m.anonimizado;
-      $("#topo-acoes").innerHTML = (m.whatsapp ? `<a class="btn btn--verde" href="https://wa.me/${esc(m.telefone)}" target="_blank" rel="noopener">WhatsApp</a>` : "") +
+      $("#topo-acoes").innerHTML = (m.conversa_url ? `<a class="btn btn--verde" href="${esc(m.conversa_url)}" target="_blank" rel="noopener">WhatsApp</a>` : "") +
         (podeEditar ? '<button class="btn btn--sec" type="button" id="mf-editar">Editar</button>' : "") +
         (Painel.pode("demandas", "criar") && !m.anonimizado ? '<button class="btn" type="button" id="mf-demanda">Nova demanda</button>' : "");
       container.innerHTML = `<nav class="migalhas"><a href="#/municipes">Munícipes</a> › <span>${esc(m.nome)}</span></nav>

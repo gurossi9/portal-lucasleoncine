@@ -55,8 +55,9 @@ function cartaoParaApi(c, usuario) {
     const d = pode(usuario, "demandas", "ver") ? db.prepare("SELECT nome, whatsapp FROM demandas WHERE protocolo = ?").get(c.protocolo) : null;
     const primeiro = d?.nome && !/^sem munícipe/i.test(d.nome) ? d.nome.split(/\s+/)[0] : "";
     const texto = c.texto.replace(/\{nome\}/g, primeiro).replace(/Olá, !/g, "Olá!").replace(/,\s*!/g, "!");
-    const tel = String(d?.whatsapp || "").replace(/\D/g, "");
-    return { tipo: "resposta", protocolo: c.protocolo, texto, whatsapp: tel.length >= 12 ? `https://wa.me/${tel}?text=${encodeURIComponent(texto)}` : null };
+    let whatsapp = null;
+    try { if (d?.whatsapp) whatsapp = require("../canal-mensagem").CanalMensagem.preparar(d.whatsapp, texto).url || null; } catch { /* sem celular */ }
+    return { tipo: "resposta", protocolo: c.protocolo, texto, whatsapp };
   }
   return null;
 }

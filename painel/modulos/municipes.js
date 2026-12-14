@@ -147,6 +147,11 @@
               <ul class="mini-lista">${m.demandas.map((d) => `<li><a href="#/demandas/${esc(d.protocolo)}"><span class="protocolo">${esc(d.protocolo)}</span> ${esc(d.titulo || d.tipo || "")}</a> ${seloEtapa(d)} <small class="dica">${dataBR(d.criado_em)}</small></li>`).join("") || '<li class="vazio">Nenhuma demanda ainda.</li>'}</ul></section>
           </div>
           <aside class="ficha__lado">
+            ${Painel.pode("liderancas") && !m.anonimizado ? `<section class="cartao"><header class="cartao__topo"><h2>Lideranças</h2></header>
+              <dl class="dados dados--compacto"><dt>Trazido(a) por</dt><dd>${m.indicado_por ? `<a href="#/mapa/liderancas/${m.indicado_por.id}">${esc(m.indicado_por.nome)}</a>` : "—"}
+                ${podeEditar ? ' <button type="button" class="link" id="mf-indicado">alterar</button>' : ""}</dd></dl>
+              ${m.lideranca_id ? `<p><a class="btn btn--sec" href="#/mapa/liderancas/${m.lideranca_id}">É liderança: ver ficha</a></p>`
+                : Painel.pode("liderancas", "criar") ? '<p><button class="btn btn--sec" type="button" id="mf-lideranca">Cadastrar como liderança</button></p>' : ""}</section>` : ""}
             <section class="cartao"><header class="cartao__topo"><h2>Privacidade (LGPD)</h2></header>
               <p class="dica">A pedido do titular, os dados pessoais podem ser apagados. As demandas ficam, sem nome nem contato, para a estatística do mandato. Não dá para desfazer.</p>
               ${podeExcluir ? '<button class="btn btn--sec btn--perigo" type="button" id="mf-anonimizar">Apagar dados pessoais</button>' : ""}</section>
@@ -154,6 +159,17 @@
         </div>`;
       $("#mf-editar")?.addEventListener("click", () => editarMunicipe(m).then((r) => r && carregar()));
       $("#mf-demanda")?.addEventListener("click", () => Painel.novaDemanda({ municipe: m }));
+      $("#mf-lideranca")?.addEventListener("click", async () => {
+        try { const l = await post("/api/painel/liderancas", { municipe_id: m.id }); toast("Liderança cadastrada", "ok"); location.hash = "#/mapa/liderancas/" + l.id; } catch (e) { toast(e.message); }
+      });
+      $("#mf-indicado")?.addEventListener("click", async () => {
+        const { itens } = await api("/api/painel/liderancas");
+        const r = await Painel.dialogo({ titulo: "Quem trouxe ao gabinete?", html: `<div class="form"><label>Liderança<select name="lid"><option value="">Ninguém (sem indicação)</option>
+            ${itens.filter((l) => l.municipe_id !== m.id).map((l) => `<option value="${l.id}" ${m.indicado_por?.id === l.id ? "selected" : ""}>${esc(l.nome)}${l.bairro ? " — " + esc(l.bairro) : ""}</option>`).join("")}</select></label></div>`,
+          botoes: [{ valor: "cancelar", texto: "Cancelar", classe: "btn--sec", submit: false }, { valor: "ok", texto: "Salvar" }] });
+        if (r.valor !== "ok") return;
+        try { await post(`${URL_M}/${m.id}`, { indicado_por_lideranca_id: Number(new FormData(r.form).get("lid")) || null }, "PATCH"); toast("Indicação salva", "ok"); carregar(); } catch (e) { toast(e.message); }
+      });
       $("#mf-anonimizar")?.addEventListener("click", async () => {
         const r = await Painel.dialogo({ titulo: "Apagar dados pessoais", html: `<div class="form"><p>Isso apaga nome, telefone, e-mail, endereço, nascimento, etiquetas e observações de <strong>${esc(m.nome)}</strong>, também nas demandas dele(a).</p>
           <label>Para confirmar, digite APAGAR<input name="confirma" autocomplete="off"></label></div>`,

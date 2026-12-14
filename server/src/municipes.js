@@ -39,6 +39,7 @@ function paraApi(m) {
     email: m.email, endereco: m.endereco, bairro: m.bairro, latitude: m.latitude, longitude: m.longitude,
     nascimento: m.nascimento, etiquetas: JSON.parse(m.etiquetas || "[]"), observacoes: m.observacoes,
     origem: m.origem, origem_nome: ORIGENS[m.origem] || m.origem, privacidade_em: m.privacidade_em,
+    indicado_por_lideranca_id: m.indicado_por_lideranca_id ?? null, geo_origem: m.geo_origem ?? null,
     anonimizado: !!m.anonimizado_em, demo: !!m.demo, criado_em: m.criado_em, atualizado_em: m.atualizado_em,
     ...(m.total_demandas !== undefined ? { total_demandas: m.total_demandas, abertas: m.abertas } : {}),
   };
@@ -61,6 +62,13 @@ function validar(dados, { parcial = false } = {}) {
   for (const [k, max] of [["endereco", 200], ["bairro", 80], ["observacoes", 2000]]) if (tem(k)) d[k] = limpar(dados[k], max) || null;
   if (tem("etiquetas")) d.etiquetas = JSON.stringify(etiquetasDe(dados.etiquetas));
   for (const k of ["latitude", "longitude"]) if (dados[k] !== undefined) { const n = parseFloat(dados[k]); d[k] = Number.isFinite(n) ? n : null; }
+  if (d.latitude !== undefined) d.geo_origem = d.latitude != null ? "manual" : null;
+  // fase 7: quem trouxe o munícipe ao gabinete
+  if (dados.indicado_por_lideranca_id !== undefined) {
+    const lid = dados.indicado_por_lideranca_id ? Number(dados.indicado_por_lideranca_id) : null;
+    if (lid && !db.prepare("SELECT 1 FROM liderancas WHERE id = ?").get(lid)) throw erro(422, "Liderança não encontrada.");
+    d.indicado_por_lideranca_id = lid;
+  }
   return d;
 }
 
@@ -85,10 +93,10 @@ function criar(dados, usuario, { origem = "presencial", forcar = false } = {}) {
     if (dup) throw erro(409, `Já existe ${dup.municipe.nome} com o mesmo ${dup.motivo}.`, { existente: paraApi(dup.municipe) });
   }
   const id = Number(db.prepare(`INSERT INTO municipes (nome, telefone, email, endereco, bairro, latitude, longitude, nascimento, etiquetas, observacoes,
-                                  origem, privacidade_em, demo, criado_por) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+                                  origem, privacidade_em, demo, criado_por, geo_origem, indicado_por_lideranca_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
     .run(d.nome, d.telefone ?? null, d.email ?? null, d.endereco ?? null, d.bairro ?? null, d.latitude ?? null, d.longitude ?? null,
          d.nascimento ?? null, d.etiquetas ?? "[]", d.observacoes ?? null, ORIGENS[origem] ? origem : "presencial",
-         dados.privacidade_em || null, modoDemonstracao() ? 1 : 0, usuario?.id ?? null).lastInsertRowid);
+         dados.privacidade_em || null, modoDemonstracao() ? 1 : 0, usuario?.id ?? null, d.geo_origem ?? null, d.indicado_por_lideranca_id ?? null).lastInsertRowid);
   return buscar(id);
 }
 
@@ -101,6 +109,8 @@ function editar(id, dados, usuario) {
     const dup = duplicadoDe({ telefone: d.telefone }, antes.id);
     if (dup) throw erro(409, `O telefone já está no cadastro de ${dup.municipe.nome}.`, { existente: paraApi(dup.municipe) });
   }
+  if (d.endereco !== undefined && d.endereco !== antes.endereco && antes.geo_origem === "geocodificado" && d.latitude === undefined)
+    Object.assign(d, { latitude: null, longitude: null, geo_origem: null });
   const campos = Object.keys(d);
   if (campos.length) db.prepare(`UPDATE municipes SET ${campos.map((c) => `${c} = ?`).join(", ")}, atualizado_em = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`)
     .run(...campos.map((c) => d[c]), antes.id);
@@ -116,6 +126,8 @@ function mesclar(existente, novos) {
   if (etq.length !== JSON.parse(existente.etiquetas || "[]").length) d.etiquetas = JSON.stringify(etq);
   if (novos.observacoes && !(existente.observacoes || "").includes(novos.observacoes))
     d.observacoes = [existente.observacoes, novos.observacoes].filter(Boolean).join("\n").slice(0, 2000);
+  if (d.endereco !== undefined && d.endereco !== antes.endereco && antes.geo_origem === "geocodificado" && d.latitude === undefined)
+    Object.assign(d, { latitude: null, longitude: null, geo_origem: null });
   const campos = Object.keys(d);
   if (campos.length) db.prepare(`UPDATE municipes SET ${campos.map((c) => `${c} = ?`).join(", ")}, atualizado_em = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`)
     .run(...campos.map((c) => d[c]), existente.id);
@@ -194,7 +206,9 @@ function ficha(id) {
   const demandas = db.prepare(`SELECT d.id, d.protocolo, d.titulo, d.etapa, d.prioridade, d.criado_em, d.bairro, t.nome tipo
                                FROM demandas d LEFT JOIN tipos_demanda t ON t.id = d.tipo_id WHERE d.municipe_id = ? ORDER BY d.id DESC`).all(m.id)
     .map((d) => ({ ...d, etapa_nome: nomeEtapa(d.etapa) }));
-  return { ...paraApi(m), demandas };
+  const lid = m.indicado_por_lideranca_id ? db.prepare("SELECT id, nome FROM liderancas WHERE id = ?").get(m.indicado_por_lideranca_id) : null;
+  const ehLideranca = db.prepare("SELECT id FROM liderancas WHERE municipe_id = ? AND ativo = 1").get(m.id);
+  return { ...paraApi(m), demandas, indicado_por: lid ? { ...lid } : null, lideranca_id: ehLideranca?.id ?? null };
 }
 
 /** LGPD: apaga os dados pessoais, mantendo as demandas (sem identificação) para a estatística. */
@@ -207,6 +221,9 @@ function anonimizar(id) {
                 nascimento = NULL, etiquetas = '[]', observacoes = NULL, anonimizado_em = strftime('%Y-%m-%dT%H:%M:%fZ','now'),
                 atualizado_em = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`).run(m.id);
     db.prepare("UPDATE demandas SET nome = 'Munícipe anonimizado', whatsapp = '', email = NULL WHERE municipe_id = ?").run(m.id);
+    // fase 7: se a pessoa também era liderança, os dados pessoais copiados para lá também saem
+    db.prepare(`UPDATE liderancas SET nome = 'Liderança anonimizada', telefone = NULL, email = NULL, endereco = NULL, latitude = NULL,
+                longitude = NULL, geo_origem = NULL, observacoes = NULL, municipe_id = NULL, ativo = 0 WHERE municipe_id = ?`).run(m.id);
     // o registro de auditoria não pode guardar o que acabou de ser apagado
     db.prepare("UPDATE auditoria SET antes = NULL, depois = NULL WHERE tabela = 'municipes' AND registro_id = ?").run(String(m.id));
   });

@@ -62,6 +62,15 @@ const BUSCADORES = [
         AND (titulo LIKE ? OR local LIKE ? OR descricao LIKE ?) ORDER BY ABS(julianday(substr(inicio,1,10)) - julianday('now')) LIMIT 5`).all(t, t, t)
         .map((c) => ({ titulo: c.titulo, subtitulo: [dataHumana(c), c.local].filter(Boolean).join(" · "), selo: "Compromisso", link: `#/agenda/compromisso/${c.id}` }));
     },
+  },  {
+    modulo: "liderancas", titulo: "Lideranças",
+    buscar(q) {
+      const t = `%${q}%`;
+      return db.prepare(`SELECT id, nome, bairro, regioes, ativo FROM liderancas WHERE nome LIKE ? OR bairro LIKE ? OR regioes LIKE ?
+        ORDER BY ativo DESC, nome LIMIT 5`).all(t, t, t)
+        .map((l) => ({ titulo: l.nome, subtitulo: [l.bairro, ...JSON.parse(l.regioes || "[]").filter((r) => r !== l.bairro)].filter(Boolean).join(", "),
+          selo: l.ativo ? "Liderança" : "Liderança inativa", link: `#/mapa/liderancas/${l.id}` }));
+    },
   },
 ];
 

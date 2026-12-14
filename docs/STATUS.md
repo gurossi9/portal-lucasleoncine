@@ -21,6 +21,36 @@ Gabinete do Vereador **Lucas Leoncine** — Câmara Municipal de Americana/SP
 | 12. Limão mais escuro + fundos com textura | ✅ Concluída (16/11/2026) — `public/styles.css`, `painel/painel.css`, demonstração publicada |
 | Testes automáticos | ✅ `npm run teste` 32/32 · `npm run teste:ia` 7/7 |
 
+## Plataforma do gabinete — Fase 7: Mapa do mandato e Lideranças (14/12/2026, branch `plataforma-gestao`, ainda NÃO está no main)
+
+**Feito**
+- Migração `008_mapa_liderancas.js`: tabelas `liderancas`, `bairros` (nome + polígono GeoJSON + centro), `geocodificacao` (cache)
+  e coluna `geo_origem` em demandas/munícipes (formulario | manual | geocodificado | demonstracao). Nada existente muda.
+- **Mapa** (`painel/modulos/mapa.js`, `server/src/mapa/mapa.js`, `rotas/mapa.js`) com Leaflet 1.9.4 + Leaflet.heat 0.2.0
+  vendorizados (BSD-2, `painel/vendor/`, carregados só ao abrir o Mapa); fundo OpenStreetMap (origem liberada no CSP só para imagens).
+  - Contorno de Americana (IBGE, `server/dados-base/americana-ibge.geojson`).
+  - Camadas: demandas (cor por etapa, borda vermelha = urgente, tracejado = ponto aproximado), mapa de calor, munícipes,
+    lideranças; "Emendas" aparece desligada até a fase 10. Cada camada só chega a quem tem permissão no módulo.
+  - **Bairros sem demanda recente** (padrão 90 dias, configurável e salvável como padrão), em lista e destacados no mapa.
+  - Filtros por período, tipo e etapa. Clicar no bairro mostra total, resolvidas, última demanda, lideranças (emendas na fase 10).
+  - Os 219 bairros do formulário são pré-carregados; sem polígono oficial, cada bairro fica no centro dos pontos ou é localizado pelo nome.
+  - **Importar contorno dos bairros** (GeoJSON WGS84): casa os nomes sem acento/maiúscula, cria os que faltam, recusa arquivo projetado (UTM) com instrução.
+- **Geocodificação** (`server/src/mapa/geocodificador.js`): Nominatim por padrão, só o endereço (nunca nome/telefone/relato),
+  cache por consulta, 1 pedido/s, lotes de 20 a cada 10 min + botão "Localizar agora"; nunca sobrescreve ponto marcado;
+  descarta resultado fora de Americana; endereço alterado com ponto aproximado → ponto sai para localizar de novo.
+- **Lideranças** (`server/src/liderancas.js`, `painel/modulos/liderancas.js`, aba do Mapa): cadastro (do zero ou a partir de um
+  munícipe), regiões de atuação, quem cada uma trouxe (vincular/desvincular munícipes; "Trazido(a) por" na ficha do munícipe),
+  demandas dessas pessoas, CSV (exportação auditada), busca global. LGPD: anonimizar o munícipe também limpa a liderança ligada.
+- Demonstração: pontos fictícios (dentro do contorno, por bairro) e 3 lideranças de exemplo; `limpar-demonstracao` remove.
+- Testes: `testes/fase7.test.js` (7 testes, serviço de mapas falso). Unidade 67/67; `npm run teste` ok.
+
+**Pendente / depende do gabinete**
+- **Polígonos oficiais dos bairros**: não há arquivo público; pedir à Prefeitura (Planejamento/Cadastro) o mapa de bairros em
+  GeoJSON ou shapefile (converter no QGIS para GeoJSON EPSG:4326) e importar em Mapa → "Importar contorno dos bairros".
+- Camada de emendas (fase 10). Mover pino manualmente no mapa ainda não existe (o ponto se edita pela latitude/longitude).
+- Em produção o fundo vem do servidor público do OpenStreetMap (uso leve permitido, com crédito). Se o uso crescer, trocar por um provedor
+  com `MAPA_PAINEL_TILES_URL`.
+
 ## Plataforma do gabinete — Fase 6: Painel com indicadores e resumo do dia (14/12/2026, branch `plataforma-gestao`, ainda NÃO está no main)
 
 **Feito**

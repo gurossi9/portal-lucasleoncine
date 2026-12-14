@@ -178,8 +178,50 @@ function popularSeVazio() {
     db.prepare("UPDATE compromissos SET pedido_agenda_id = ?, municipe_id = ? WHERE id = ?").run(p.id, p.municipe_id, r.lastInsertRowid);
     db.prepare("UPDATE pedidos_agenda SET compromisso_id = ? WHERE id = ?").run(r.lastInsertRowid, p.id);
   }
+  popularMapaDemo();
   console.log(`[demonstração] ${EXEMPLOS.length} demandas e ${EXEMPLOS.length + PESSOAS.length} munícipes fictícios criados (DADOS_DEMONSTRACAO=1).`);
   return EXEMPLOS.length;
+}
+
+/**
+ * Fase 7: pontos FICTÍCIOS no mapa (dentro do contorno de Americana, agrupados por bairro, sempre iguais)
+ * e lideranças de exemplo. geo_origem = 'demonstracao' (nunca confunde com ponto real).
+ */
+const LIDERANCAS = [ // [nome, bairro, regiões, índices dos munícipes (demo) que trouxe]
+  ["Dona Cida (associação de moradores)", "São Vito", ["São Vito", "Jardim São Paulo"], [0, 3, 6]],
+  ["Pastor Elias", "Jardim da Paz", ["Jardim da Paz", "Cidade Jardim"], [1, 4]],
+  ["Seu Tonho da feira", "Praia Azul", ["Praia Azul"], [2]],
+];
+function popularMapaDemo() {
+  const M = require("./mapa/mapa");
+  const anel = M.municipioGeojson().geometry.coordinates[0];
+  const dentro = (x, y) => { let d = false; for (let i = 0, j = anel.length - 1; i < anel.length; j = i++) {
+    const [xi, yi] = anel[i], [xj, yj] = anel[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) d = !d; } return d; };
+  let semente = 7;
+  const aleatorio = () => ((semente = (semente * 16807) % 2147483647) / 2147483647);
+  const hash = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 17);
+  const centros = new Map();
+  const centroDe = (bairro) => {
+    if (!centros.has(bairro)) {
+      semente = hash(bairro) % 2147483646 + 1;
+      let p; do p = [-47.36 + aleatorio() * 0.13, -22.78 + aleatorio() * 0.10]; while (!dentro(p[0], p[1]));
+      centros.set(bairro, p);
+    }
+    return centros.get(bairro);
+  };
+  const perto = (bairro) => { const [x, y] = centroDe(bairro); let p; do p = [x + (aleatorio() - 0.5) * 0.008, y + (aleatorio() - 0.5) * 0.008]; while (!dentro(p[0], p[1])); return p; };
+  for (const t of ["demandas", "municipes"]) for (const r of db.prepare(`SELECT id, bairro FROM ${t} WHERE demo = 1 AND latitude IS NULL AND bairro IS NOT NULL`).all()) {
+    const [lng, lat] = perto(r.bairro);
+    db.prepare(`UPDATE ${t} SET latitude = ?, longitude = ?, geo_origem = 'demonstracao' WHERE id = ?`).run(lat, lng, r.id);
+  }
+  const muns = db.prepare("SELECT id FROM municipes WHERE demo = 1 ORDER BY id").all();
+  for (const [nome, bairro, regioes, trouxe] of LIDERANCAS) {
+    const [lng, lat] = perto(bairro);
+    const id = db.prepare(`INSERT INTO liderancas (nome, telefone, bairro, regioes, latitude, longitude, geo_origem, observacoes, demo)
+      VALUES (?,?,?,?,?,?, 'demonstracao', 'Exemplo fictício.', 1)`).run(nome, "551990002" + String(10 + trouxe[0]).padStart(4, "0"), bairro, JSON.stringify(regioes), lat, lng).lastInsertRowid;
+    for (const i of trouxe) if (muns[i]) db.prepare("UPDATE municipes SET indicado_por_lideranca_id = ? WHERE id = ?").run(id, muns[i].id);
+  }
 }
 
 module.exports = { popularSeVazio, EXEMPLOS };

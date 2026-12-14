@@ -76,6 +76,12 @@
     cat.pessoas.forEach((u) => $("#df-responsavel_id").add(new Option(u.nome, u.id)));
     ORDEM_ETAPAS.forEach((e) => $("#df-etapa").add(new Option(cat.etapas[e].nome, e)));
     cat.bairros.forEach((b) => $("#df-bairro").add(new Option(b, b)));
+    // filtro vindo de outra tela (ex.: "Ver demandas do bairro" no Mapa)
+    try {
+      const f = JSON.parse(sessionStorage.getItem("demandas.filtro") || "null");
+      sessionStorage.removeItem("demandas.filtro");
+      if (f?.bairro) { if (![...$("#df-bairro").options].some((o) => o.value === f.bairro)) $("#df-bairro").add(new Option(f.bairro, f.bairro)); $("#df-bairro").value = f.bairro; }
+    } catch { /* sem armazenamento */ }
     CAMPOS_FILTRO.forEach((c) => $("#df-" + c).addEventListener(c === "busca" ? "input" : "change",
       debounce(() => { estado.pagina = 1; carregar(); }, c === "busca" ? 350 : 0)));
     $("#df-limpar").addEventListener("click", () => { CAMPOS_FILTRO.forEach((c) => ($("#df-" + c).value = "")); estado.pagina = 1; carregar(); });

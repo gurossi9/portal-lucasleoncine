@@ -17,6 +17,9 @@ class ErroHttp extends Error {
   constructor(status, mensagem) { super(mensagem); this.status = status; }
 }
 
+// origem do mapa de fundo do painel (fase 7), liberada só para imagens
+const ORIGEM_TILES = (() => { try { return new URL(config.mapa.painelTiles.replace(/\{[a-z]\}/g, "a")).origin; } catch { return ""; } })();
+
 function cabecalhosSeguranca(res) {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "DENY");
@@ -24,7 +27,7 @@ function cabecalhosSeguranca(res) {
   res.setHeader("Permissions-Policy", "geolocation=(self), camera=(self)");
   res.setHeader("Content-Security-Policy",
     "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; " +
-    "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; " +
+    "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: " + ORIGEM_TILES + "; " +
     // ViaCEP (busca por CEP no formulário) e o mapa do Google Maps mostrado com o endereço
     "connect-src 'self' https://viacep.com.br; frame-src https://maps.google.com https://www.google.com; " +
     "frame-ancestors 'none'; base-uri 'self'; form-action 'self'");

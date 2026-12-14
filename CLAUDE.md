@@ -40,7 +40,12 @@ Situação detalhada e histórico: `docs/STATUS.md`. Tudo em **português do Bra
    automático, cache diário em `configuracoes.resumo_dia`, Atualizar ≥ 60 s; para a IA só números/tipo/bairro/atraso,
    nunca título, nome ou endereço), indicadores, contadores com atalhos `#/demandas/<situacao>`, feed por permissão,
    card Na Câmara provisório (proposições do gabinete; situação real na fase 9).
-7. Mapa/Lideranças. 8. Planner. 9. Na Câmara. 10. Emendas/Prestação de contas. 11. Assistente IA.
+7. ✅ Mapa/Lideranças (migração 008; `mapa/mapa.js`, `mapa/geocodificador.js`, `liderancas.js`, `rotas/mapa.js`; front
+   `modulos/mapa.js` + `modulos/liderancas.js` em `#/mapa/liderancas`): Leaflet + Leaflet.heat vendorizados e carregados sob demanda;
+   contorno IBGE em `server/dados-base/`; bairros pré-carregados de `public/config.js` (`garantirBairros`), polígonos por importação
+   de GeoJSON WGS84; geocodificação só do endereço, com cache e 1 pedido/s (`MAPA_GEOCODER_INTERVALO_MS` só para teste); nunca
+   sobrescreve ponto com `geo_origem` formulario/manual. Quem a liderança trouxe = `municipes.indicado_por_lideranca_id`.
+8. Planner. 9. Na Câmara. 10. Emendas/Prestação de contas. 11. Assistente IA.
 12. Posts/stories. 13. Eleições (off), suporte, canal de mensagem.
 
 ## Arquitetura (servidor `server/src/`)

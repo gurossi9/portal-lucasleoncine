@@ -134,6 +134,7 @@ async function criarDemanda(fd, ipHash) {
            d.descricao, d.latitude, d.longitude, foto, ipHash ?? null, modoDemonstracao() ? 1 : 0,
            `${tipo?.nome || CATEGORIAS[d.categoria]?.nome} — ${d.logradouro}`.slice(0, 140), municipeId, tipo?.id ?? null, tipo?.orgao_id ?? null);
     const id = Number(r.lastInsertRowid);
+    if (d.latitude != null) db.prepare("UPDATE demandas SET geo_origem = 'formulario' WHERE id = ?").run(id);
     registrar(id, { etapa: "recebido", nota: "Registrada pelo portal", usuario: "portal" });
     enfileirar(id, "documento");
     enfileirar(id, "gabinete", { evento: "demanda_criada" });
@@ -200,6 +201,7 @@ function criarDemandaPainel(c, usuario) {
            d.titulo, mun?.id ?? null, d.tipo_id, d.orgao_id ?? null, d.origem || "presencial", d.prioridade || "media",
            d.responsavel_id ?? null, d.prazo ?? null, usuario.id);
     const id = Number(r.lastInsertRowid);
+    if (d.latitude != null) db.prepare("UPDATE demandas SET geo_origem = 'manual' WHERE id = ?").run(id);
     registrar(id, { etapa: "recebido", nota: `Registrada no painel (${ORIGENS[d.origem || "presencial"]})`, usuario });
     for (const texto of Array.isArray(c.encaminhamentos) ? c.encaminhamentos.slice(0, 20) : [])
       if (limpar(texto, 200)) db.prepare("INSERT INTO demanda_encaminhamentos (demanda_id, texto) VALUES (?, ?)").run(id, limpar(texto, 200));
@@ -241,6 +243,9 @@ function editarDemanda(id, c, usuario) {
   const etapaNova = mudou.includes("etapa") ? d.etapa : null;
   transacao(() => {
     const sets = { ...d };
+    // fase 7: origem do ponto no mapa; endereço mudou e o ponto era aproximado → localizar de novo
+    if (d.latitude !== undefined && mudou.includes("latitude")) sets.geo_origem = d.latitude != null ? "manual" : null;
+    else if (mudou.includes("logradouro") && atual.geo_origem === "geocodificado") Object.assign(sets, { latitude: null, longitude: null, geo_origem: null });
     if (etapaNova) {
       sets.status = ETAPAS[etapaNova].status;
       sets.resolvido_em = ETAPAS[etapaNova].aberta ? null : new Date().toISOString();

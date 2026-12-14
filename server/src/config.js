@@ -74,6 +74,12 @@ const config = {
     tiles: e("MAPA_TILES_URL"), // vazio = padrão do script (satélite)
     geocoder: e("MAPA_GEOCODER_URL", "https://nominatim.openstreetmap.org/search"),
     contato: e("MAPA_CONTATO", e("EMAIL_REMETENTE", "gabinete")),
+    // Fase 7: pontos no mapa do painel a partir dos endereços (só o endereço vai para o serviço). 0 desliga.
+    geocodificar: bool("MAPA_GEOCODIFICAR", "1"),
+    intervaloMs: Math.max(num("MAPA_GEOCODER_INTERVALO_MS", 1100), 0), // política do Nominatim: no máximo 1 pedido/s
+    // mapa de fundo do painel (precisa ser liberado no CSP; ver http.js)
+    painelTiles: e("MAPA_PAINEL_TILES_URL", "https://tile.openstreetmap.org/{z}/{x}/{y}.png"),
+    painelCredito: e("MAPA_PAINEL_CREDITO", "© colaboradores do OpenStreetMap"),
   },
 
   /** Redação da Indicação por IA (opcional). Sem chave, usa o texto padrão. */

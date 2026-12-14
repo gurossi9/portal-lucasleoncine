@@ -28,6 +28,7 @@ require("./rotas/agenda");
 require("./rotas/mandato");
 require("./rotas/documentos");
 require("./rotas/inicio");
+require("./rotas/mapa");
 
 const servidor = http.createServer(async (req, res) => {
   H.cabecalhosSeguranca(res);
@@ -70,6 +71,8 @@ function iniciar() {
   fila.iniciar();
   fila.processar().catch(console.error);
   require("./integracoes/google-agenda").iniciarAgendador();
+  require("./mapa/mapa").garantirBairros();
+  require("./mapa/geocodificador").iniciarGeocodificador();
 }
 
 if (require.main === module) {
@@ -78,6 +81,7 @@ if (require.main === module) {
     console.log(`Portal de Demandas no ar em ${config.urlPublica} (porta ${config.porta})`);
     console.log(`WhatsApp: ${config.whatsapp.provedor} · E-mail: ${config.email.provedor} · Webhook gabinete: ${config.gabinete.webhookUrl ? "ativo" : "desligado"}`);
     console.log(`Indicação: redação ${ia.ativa() ? `por IA (${config.ia.modelo})` : "padrão"} · mapa ${config.mapa.ativo ? "ligado" : "desligado"}`);
+    console.log(`Mapa: endereços → pontos ${config.mapa.geocodificar ? "ligado" : "desligado (MAPA_GEOCODIFICAR=0)"}`);
     console.log(`Google Agenda: ${require("./integracoes/google-agenda").ativo() ? "configurado" : "desligado (GOOGLE_CLIENT_ID)"}`);
   });
   const encerrar = () => servidor.close(() => { db.close(); process.exit(0); });

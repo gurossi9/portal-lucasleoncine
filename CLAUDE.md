@@ -63,7 +63,12 @@ Situação detalhada e histórico: `docs/STATUS.md`. Tudo em **português do Bra
    `demo = 1` só conta no modo demonstração. Página pública só com `prestacao_publica.ativa` (PUT `/api/painel/prestacao/publicacao`),
    cache 10 min, bairro com < 3 demandas vira "1 a 2", homenagens (moção/título…) fora dos destaques; PDF/Word pelo `planner_docx.py`
    com a mesma regra pública. `/api/municipio.geojson` é público (IBGE). `Painel.brl` formata reais.
-11. Assistente IA.
+11. ✅ Assistente (migração 012; `assistente/{assistente,ferramentas,acoes,arquivos,sem-ia}.js`, `rotas/assistente.js`; front
+   `modulos/assistente.js`): IA com ferramentas (`ia/provedor.js` `conversar`, formato interno usuario/assistente{chamadas}/ferramenta);
+   cada ferramenta tem `perm` e é rechecada; para a IA só dados mascarados (`mascarar`). Sem IA → `sem-ia.js` (palavras-chave).
+   Arquivo lido localmente (`pdftotext`, poppler-utils no Dockerfile; planilha por `planilha.js`), nunca vai para a IA. Ações
+   (`acoes_assistente`: proposta → executada → desfeita/descartada) só com Confirmar; desfazer só o que ninguém mexeu.
+   Conversa é do dono (404 para outros); `ASSISTENTE_RETENCAO_DIAS`, `ASSISTENTE_LIMITE_HORA`. `Painel.perguntarAssistente(texto)`.
 12. Posts/stories. 13. Eleições (off), suporte, canal de mensagem.
 
 ## Arquitetura (servidor `server/src/`)

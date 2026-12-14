@@ -1,8 +1,8 @@
-# Portal de Demandas — imagem única (Node + Python-docx + LibreOffice para PDF)
+# Portal de Demandas — imagem única (Node + Python-docx + LibreOffice para PDF; poppler-utils lê PDF no Assistente)
 FROM node:22-bookworm-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates python3 python3-docx python3-pil \
+      ca-certificates python3 python3-docx python3-pil poppler-utils \
       libreoffice-writer-nogui fonts-liberation fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
 

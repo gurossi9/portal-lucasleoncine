@@ -32,6 +32,7 @@ require("./rotas/mapa");
 require("./rotas/planner");
 require("./rotas/camara");
 require("./rotas/emendas");
+require("./rotas/assistente");
 
 const servidor = http.createServer(async (req, res) => {
   H.cabecalhosSeguranca(res);
@@ -77,6 +78,7 @@ function iniciar() {
   require("./mapa/mapa").garantirBairros();
   require("./mapa/geocodificador").iniciarGeocodificador();
   require("./camara/camara").iniciarAgendador();
+  require("./assistente/assistente").iniciarLimpeza();
 }
 
 if (require.main === module) {

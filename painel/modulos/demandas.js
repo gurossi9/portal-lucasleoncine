@@ -325,6 +325,7 @@
     document.title = `${d.protocolo} | Demandas`;
 
     $("#topo-acoes").innerHTML = `${podeEditar && d.tem_whatsapp ? '<button type="button" class="btn btn--verde" id="f-zap">Avisar pelo WhatsApp</button>' : ""}
+      ${Painel.pode("assistente", "criar") ? '<button type="button" class="btn btn--sec" id="f-resumir">Resumir</button><button type="button" class="btn btn--sec" id="f-sugerir">Sugerir resposta</button>' : ""}
       <button type="button" class="btn btn--sec" id="f-pdf">Exportar PDF</button>`;
 
     container.innerHTML = `
@@ -523,6 +524,8 @@
     $("#f-outra")?.addEventListener("click", () => novaDemanda({ municipe: { ...d.municipe, telefone_formatado: d.municipe.telefone_formatado } }));
     $("#f-pdf")?.addEventListener("click", () => window.print());
     $("#f-zap")?.addEventListener("click", seguro(() => avisarWhatsapp(d, cat, recarregar)));
+    $("#f-resumir")?.addEventListener("click", () => Painel.perguntarAssistente?.(`Resuma a demanda ${d.protocolo}`));
+    $("#f-sugerir")?.addEventListener("click", () => Painel.perguntarAssistente?.(`Sugira uma resposta ao cidadão para a demanda ${d.protocolo}`));
   }
 
   /** Escolhe o modelo, mostra a prévia (editável) e abre o wa.me. A janela é aberta no clique, para o navegador não bloquear. */

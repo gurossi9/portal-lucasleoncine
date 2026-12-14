@@ -21,6 +21,29 @@ Gabinete do Vereador **Lucas Leoncine** — Câmara Municipal de Americana/SP
 | 12. Limão mais escuro + fundos com textura | ✅ Concluída (16/11/2026) — `public/styles.css`, `painel/painel.css`, demonstração publicada |
 | Testes automáticos | ✅ `npm run teste` 32/32 · `npm run teste:ia` 7/7 |
 
+## Plataforma do gabinete — Fase 11: Assistente IA (14/12/2026, branch `plataforma-gestao`, ainda NÃO está no main)
+- **Chat** (menu Assistente, `#/assistente`): responde com **números do banco**, por "chamadas de ferramenta" (contar/listar demandas
+  por assunto, bairro, período e etapa; paradas há N dias; detalhe de uma demanda; munícipes; agenda; Na Câmara; emendas; prestação de
+  contas). Cada ferramenta exige a permissão do usuário (checada de novo no servidor); a IA só recebe as que a pessoa pode usar.
+  Para a IA não vão nome, telefone, e-mail, CPF nem endereço (texto mascarado: `[munícipe]`, `[telefone]`…). Abaixo de cada resposta:
+  "Consultou: …".
+- **Sem IA** (`IA_PROVEDOR=desligado` ou falha da IA): modo automático entende perguntas diretas por palavras-chave
+  (`assistente/sem-ia.js`) e responde com as mesmas ferramentas.
+- **PDF/planilha → demandas em lote**: 📎 aceita PDF com texto (abaixo-assinado), xlsx e csv. A leitura é **local, sem IA**
+  (`pdftotext -layout` do poppler-utils, agora no Dockerfile; colunas pela posição, células quebradas juntadas, CPF/RG/assinatura
+  ignorados). Mostra "Encontrei N pedidos", assunto e bairro sugeridos, **Ver lista** (marcar/desmarcar) e **Confirmar**.
+  PDF digitalizado (só imagem) pede a planilha.
+- **Ações com confirmar e desfazer** (`acoes_assistente`): lançar demandas em lote e mudar etapa só acontecem ao clicar Confirmar
+  (clique duplo não duplica). **Desfazer**: etapa volta se ninguém mexeu depois; no lote apaga as demandas ainda intactas (e os
+  munícipes criados só para elas) e lista as que foram mantidas. Tudo auditado.
+- **Na ficha da demanda**: botões "Resumir" e "Sugerir resposta" (mensagem editável + Copiar + WhatsApp com o primeiro nome).
+- Conversas são de cada pessoa (ninguém vê a de outro), apagadas depois de `ASSISTENTE_RETENCAO_DIAS` (90); limite
+  `ASSISTENTE_LIMITE_HORA` (60 perguntas/hora). Migração `012_assistente.js`. IA: `ia/provedor.js` ganhou `conversar` com ferramentas
+  (Anthropic e OpenAI; `simulado` para testes).
+- Testes: `testes/fase11.test.js` (10 testes). Unidade 98/98; `npm run teste` passou; teste no navegador (perguntas, ficha, PDF,
+  confirmar/desfazer, celular 390 px sem rolagem lateral).
+- Pendente: testar com a chave de IA real no Render (com `IA_PROVEDOR=anthropic`); PDF digitalizado não tem OCR.
+
 ## Plataforma do gabinete — Fase 10: Emendas e Prestação de contas (14/12/2026, branch `plataforma-gestao`, ainda NÃO está no main)
 - **Emendas** (menu Prestação de contas › aba Emendas): cadastro com número, ano, objeto, órgão, beneficiário, área, bairro/local,
   valores indicado/empenhado/pago e status (Indicada → Aprovada → Empenhada → Paga → Entregue), com histórico de cada mudança.

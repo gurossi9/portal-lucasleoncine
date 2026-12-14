@@ -143,7 +143,7 @@ function dataHumana(c) {
  * Calendário entre `de` e `ate` (AAAA-MM-DD, inclusive).
  * Filtros: pessoa (id; inclui os compromissos do vereador quando pessoa=vereador), prazos=0 para esconder prazos.
  */
-function eventos({ de, ate, pessoa, prazos } = {}) {
+function eventos({ de, ate, pessoa, prazos, planner } = {}) {
   if (!RE_DATA.test(de || "") || !RE_DATA.test(ate || "")) throw erro(422, "Período inválido.");
   if (Date.parse(ate) - Date.parse(de) > 400 * 864e5) throw erro(422, "Período longo demais.");
   const onde = ["c.cancelado_em IS NULL", "substr(c.inicio, 1, 10) <= ?", "substr(COALESCE(c.fim, c.inicio), 1, 10) >= ?"], args = [ate, de];
@@ -162,6 +162,14 @@ function eventos({ de, ate, pessoa, prazos } = {}) {
         LEFT JOIN usuarios u ON u.id = d.responsavel_id WHERE d.prazo BETWEEN ? AND ? AND d.etapa IN (${ETAPAS_ABERTAS.map(() => "?").join(",")}) ${filtro}`).all(...a2)) {
       itens.push({ chave: `p${d.id}`, demanda_id: d.id, categoria: "prazo", titulo: `Prazo: ${d.titulo || CATEGORIAS[d.categoria]?.nome || d.protocolo}`, local: d.protocolo,
         inicio: d.prazo, fim: null, dia_inteiro: true, responsavel_id: d.responsavel_id, responsavel_nome: d.responsavel_nome, demanda_protocolo: d.protocolo });
+    }
+  }
+  // fase 8: datas escritas nas páginas do Planner (só quando não há filtro por pessoa)
+  if (planner && !pessoa) {
+    for (const d of db.prepare(`SELECT d.id, d.pagina_id, d.bloco_id, d.data, d.hora, d.texto, p.titulo FROM planner_datas d
+        JOIN planner_paginas p ON p.id = d.pagina_id WHERE p.arquivada_em IS NULL AND d.data BETWEEN ? AND ?`).all(de, ate)) {
+      itens.push({ chave: `n${d.id}`, pagina_id: d.pagina_id, bloco_id: d.bloco_id, categoria: "planner", titulo: d.texto || d.titulo, local: `Planner: ${d.titulo}`,
+        inicio: d.hora ? `${d.data}T${d.hora}` : d.data, fim: null, dia_inteiro: !d.hora });
     }
   }
   itens.sort((a, b) => a.inicio.localeCompare(b.inicio) || Number(b.dia_inteiro) - Number(a.dia_inteiro));

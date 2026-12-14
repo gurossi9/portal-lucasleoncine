@@ -21,6 +21,31 @@ Gabinete do Vereador **Lucas Leoncine** — Câmara Municipal de Americana/SP
 | 12. Limão mais escuro + fundos com textura | ✅ Concluída (16/11/2026) — `public/styles.css`, `painel/painel.css`, demonstração publicada |
 | Testes automáticos | ✅ `npm run teste` 32/32 · `npm run teste:ia` 7/7 |
 
+## Plataforma do gabinete — Fase 8: Planner (14/12/2026, branch `plataforma-gestao`, ainda NÃO está no main)
+
+**Feito**
+- Migração `009_planner.js`: `planner_paginas` (blocos em JSON, modelo, versão, arquivada), `planner_vinculos` (munícipe/demanda/documento
+  citados) e `planner_datas` (datas escritas no texto). Nada existente muda.
+- **Editor em blocos** (`painel/modulos/planner.js`): texto, título, subtítulo, lista, lista numerada, checklist, citação, tabela simples
+  e divisor. Menu `/`, atalhos de início de linha (`# `, `## `, `- `, `1. `, `[] `, `> `, `---`), Enter/Backspace/setas entre blocos,
+  Alt+↑/↓ para mover, menu ⋮⋮ do bloco (trocar tipo, mover, duplicar, excluir), colar só texto. Salva sozinho (1,2 s).
+  Duas pessoas na mesma página: quem salvar por último recebe aviso (409) em vez de apagar o trabalho do outro.
+- **Modelos prontos**: ata de reunião, pauta, plano de visita, lista de pedidos (`server/src/planner/modelos.js`).
+- **Citações**: `@` cita munícipe e `#` cita demanda ou documento; tudo vira vínculo (painel "Ligações"), a ficha do munícipe
+  mostra "Citado no Planner" e a demanda citada ganha nota no histórico.
+- **Checklist → demanda**: "virar demanda" abre a Nova demanda já preenchida (origem Planner, munícipe citado no item);
+  o protocolo aparece no item e a demanda registra "Criada a partir do Planner".
+- **Datas → agenda**: "15/12/2026 às 14h" escrito na página aparece na Agenda (só para quem vê o Planner; clicar abre a página).
+- **PDF/Word** de qualquer página (`server/scripts/planner_docx.py` sobre `templates/documento.docx`, PDF pelo LibreOffice), exportação auditada.
+- Arquivar (só leitura, sai da agenda e das fichas), excluir, busca no título e no texto (também na busca global).
+- LGPD: apagar dados de um munícipe troca a citação dele nas páginas por "[munícipe anonimizado]".
+- Demonstração: 2 páginas de exemplo; `limpar-demonstracao` remove. A tecla `/` da busca global não age mais dentro de texto editável.
+- Testes: `testes/fase8.test.js` (7 testes). Unidade 74/74; `npm run teste` ok.
+
+**Pendente**
+- Sem edição simultânea em tempo real (é por versão, com aviso). Sem imagens/anexos dentro da página.
+- Datas na agenda não sincronizam com o Google Agenda (são só leitura no calendário do painel).
+
 ## Plataforma do gabinete — Fase 7: Mapa do mandato e Lideranças (14/12/2026, branch `plataforma-gestao`, ainda NÃO está no main)
 
 **Feito**

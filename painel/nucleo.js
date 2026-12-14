@@ -269,7 +269,7 @@
     });
     document.addEventListener("click", (e) => { if (!e.target.closest(".busca")) fechar(); });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) && !document.querySelector("dialog[open]")) { e.preventDefault(); input.focus(); }
+      if (e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) && !document.activeElement?.isContentEditable && !document.querySelector("dialog[open]")) { e.preventDefault(); input.focus(); }
     });
   }
 

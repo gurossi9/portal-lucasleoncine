@@ -29,10 +29,11 @@ const pedidosReais = db.prepare("SELECT COUNT(*) n FROM pedidos_agenda WHERE dem
 const reais = db.prepare("SELECT COUNT(*) n FROM demandas WHERE demo = 0").get().n;
 const compromissos = db.prepare("SELECT COUNT(*) n FROM compromissos WHERE demo = 1").get().n;
 const liderancas = db.prepare("SELECT COUNT(*) n FROM liderancas WHERE demo = 1").get().n;
+const paginas = db.prepare("SELECT COUNT(*) n FROM planner_paginas WHERE demo = 1").get().n;
 const documentos = db.prepare("SELECT id, arquivo_docx, arquivo_pdf FROM documentos WHERE demo = 1").all();
 const tiposDocReais = new Set(db.prepare("SELECT DISTINCT tipo FROM documentos WHERE demo = 0").all().map((r) => r.tipo));
 
-console.log(`Demandas de demonstração: ${demandas.length} · munícipes: ${municipes} · pedidos de agenda: ${pedidos} · documentos: ${documentos.length} · compromissos: ${compromissos} · lideranças: ${liderancas} · usuários de demonstração: ${usuarios.length} (${usuarios.map((u) => u.login).join(", ") || "nenhum"})`);
+console.log(`Demandas de demonstração: ${demandas.length} · munícipes: ${municipes} · pedidos de agenda: ${pedidos} · documentos: ${documentos.length} · compromissos: ${compromissos} · lideranças: ${liderancas} · páginas do planner: ${paginas} · usuários de demonstração: ${usuarios.length} (${usuarios.map((u) => u.login).join(", ") || "nenhum"})`);
 console.log(`Demandas reais (não serão tocadas): ${reais}`);
 if (!confirmar) { console.log("\nNada foi apagado. Para apagar, rode de novo com --confirmar."); process.exit(0); }
 
@@ -43,6 +44,10 @@ const dentroDosDados = (rel) => {
 };
 
 transacao(() => {
+  db.prepare("DELETE FROM planner_paginas WHERE demo = 1").run(); // vínculos e datas saem junto (ON DELETE CASCADE)
+  // páginas reais que citavam algo de demonstração perdem só o vínculo (o texto fica como está)
+  for (const [tipo, tabela] of [["municipe", "municipes"], ["demanda", "demandas"], ["documento", "documentos"]])
+    db.prepare(`DELETE FROM planner_vinculos WHERE tipo = ? AND ref_id IN (SELECT id FROM ${tabela} WHERE demo = 1)`).run(tipo);
   db.prepare("DELETE FROM compromissos WHERE demo = 1").run();
   db.prepare("DELETE FROM documentos WHERE demo = 1").run(); // vínculos com demandas saem junto
   db.prepare("DELETE FROM demandas WHERE demo = 1").run(); // histórico, tarefas, fotos, passos e mensagens saem junto (ON DELETE CASCADE)

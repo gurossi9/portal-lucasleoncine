@@ -224,6 +224,8 @@ function anonimizar(id) {
     // fase 7: se a pessoa também era liderança, os dados pessoais copiados para lá também saem
     db.prepare(`UPDATE liderancas SET nome = 'Liderança anonimizada', telefone = NULL, email = NULL, endereco = NULL, latitude = NULL,
                 longitude = NULL, geo_origem = NULL, observacoes = NULL, municipe_id = NULL, ativo = 0 WHERE municipe_id = ?`).run(m.id);
+    // fase 8: citações nas páginas do Planner
+    require("./planner/planner").anonimizarMunicipe(m.id);
     // o registro de auditoria não pode guardar o que acabou de ser apagado
     db.prepare("UPDATE auditoria SET antes = NULL, depois = NULL WHERE tabela = 'municipes' AND registro_id = ?").run(String(m.id));
   });

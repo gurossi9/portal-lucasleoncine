@@ -179,6 +179,7 @@ function popularSeVazio() {
     db.prepare("UPDATE pedidos_agenda SET compromisso_id = ? WHERE id = ?").run(r.lastInsertRowid, p.id);
   }
   popularMapaDemo();
+  popularPlannerDemo();
   console.log(`[demonstração] ${EXEMPLOS.length} demandas e ${EXEMPLOS.length + PESSOAS.length} munícipes fictícios criados (DADOS_DEMONSTRACAO=1).`);
   return EXEMPLOS.length;
 }
@@ -221,6 +222,39 @@ function popularMapaDemo() {
     const id = db.prepare(`INSERT INTO liderancas (nome, telefone, bairro, regioes, latitude, longitude, geo_origem, observacoes, demo)
       VALUES (?,?,?,?,?,?, 'demonstracao', 'Exemplo fictício.', 1)`).run(nome, "551990002" + String(10 + trouxe[0]).padStart(4, "0"), bairro, JSON.stringify(regioes), lat, lng).lastInsertRowid;
     for (const i of trouxe) if (muns[i]) db.prepare("UPDATE municipes SET indicado_por_lideranca_id = ? WHERE id = ?").run(id, muns[i].id);
+  }
+}
+
+/** Fase 8: páginas de exemplo no Planner (citam munícipes e demandas fictícios; uma data futura vai para a agenda). */
+function popularPlannerDemo() {
+  const P = require("./planner/planner");
+  const mun = db.prepare("SELECT id, nome FROM municipes WHERE demo = 1 ORDER BY id LIMIT 2").all();
+  const dem = db.prepare("SELECT id, protocolo FROM demandas WHERE demo = 1 ORDER BY id LIMIT 2").all();
+  if (mun.length < 2 || dem.length < 2) return;
+  const em = (dias) => { const d = new Date(Date.now() + dias * 864e5); return d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }); };
+  const cit = (tipo, x) => `@[${tipo === "demanda" ? x.protocolo : x.nome}](${tipo}:${x.id})`;
+  const paginas = [
+    { titulo: "Reunião com moradores do São Vito", modelo: "ata", blocos: [
+      { tipo: "titulo2", texto: "Participantes" },
+      { tipo: "lista", texto: `${cit("municipe", mun[0])} (associação de moradores)` },
+      { tipo: "lista", texto: `${cit("municipe", mun[1])}` },
+      { tipo: "titulo2", texto: "Assuntos" },
+      { tipo: "paragrafo", texto: `Moradores relataram de novo o problema da demanda ${cit("demanda", dem[0])}. Ficou combinada uma visita ao local em ${em(5)} às 9h.` },
+      { tipo: "tabela", linhas: [["Assunto", "Responsável", "Prazo"], ["Iluminação da praça", "Assessor", em(10)], ["Poda de árvores", "Chefe de gabinete", em(15)]] },
+      { tipo: "titulo2", texto: "Encaminhamentos" },
+      { tipo: "checklist", texto: "Pedir à Prefeitura a troca das lâmpadas da praça", feito: false },
+      { tipo: "checklist", texto: "Enviar ata para os participantes", feito: true },
+    ] },
+    { titulo: "Pauta da semana", modelo: "pauta", blocos: [
+      { tipo: "numerada", texto: `Acompanhar ${cit("demanda", dem[1])}` },
+      { tipo: "numerada", texto: "Revisar indicações prontas para protocolo" },
+      { tipo: "numerada", texto: `Retorno para ${cit("municipe", mun[1])}` },
+      { tipo: "citacao", texto: "Exemplo fictício para conhecer o Planner." },
+    ] },
+  ];
+  for (const pg of paginas) {
+    const r = P.criar(pg, null);
+    db.prepare("UPDATE planner_paginas SET demo = 1 WHERE id = ?").run(r.id);
   }
 }
 

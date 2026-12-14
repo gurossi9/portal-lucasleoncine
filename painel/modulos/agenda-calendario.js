@@ -77,7 +77,7 @@
     }
 
     function chip(ev) {
-      const arrasta = (ev.categoria === "prazo" ? Painel.pode("demandas", "editar") : podeEditar) && !estreito;
+      const arrasta = ev.categoria !== "planner" && (ev.categoria === "prazo" ? Painel.pode("demandas", "editar") : podeEditar) && !estreito;
       return `<button type="button" class="ev ev--${ev.categoria}" data-chave="${ev.chave}" ${arrasta ? 'draggable="true"' : ""}
         title="${esc([ev.titulo, ev.local, ev.responsavel_nome].filter(Boolean).join(" · "))}">${hora(ev) ? `<b>${hora(ev)}</b> ` : ""}${esc(ev.titulo)}${ev.no_google ? ' <span class="ev__g" title="No Google Agenda">G</span>' : ""}</button>`;
     }
@@ -112,6 +112,7 @@
           e.stopPropagation();
           const ev = acha(b.dataset.chave);
           if (ev.categoria === "prazo") location.hash = `#/demandas/${ev.demanda_protocolo}`;
+          else if (ev.categoria === "planner") location.hash = `#/planner/${ev.pagina_id}`;
           else editarCompromisso(ev.id, null, carregar);
         });
         b.addEventListener("dragstart", (e) => { e.dataTransfer.setData("text/plain", b.dataset.chave); e.dataTransfer.effectAllowed = "move"; });

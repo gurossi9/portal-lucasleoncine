@@ -152,11 +152,18 @@
                 ${podeEditar ? ' <button type="button" class="link" id="mf-indicado">alterar</button>' : ""}</dd></dl>
               ${m.lideranca_id ? `<p><a class="btn btn--sec" href="#/mapa/liderancas/${m.lideranca_id}">É liderança: ver ficha</a></p>`
                 : Painel.pode("liderancas", "criar") ? '<p><button class="btn btn--sec" type="button" id="mf-lideranca">Cadastrar como liderança</button></p>' : ""}</section>` : ""}
+            ${Painel.pode("planner") && !m.anonimizado ? '<section class="cartao" id="mf-planner" hidden><header class="cartao__topo"><h2>Citado no Planner</h2></header><ul class="mini-lista"></ul></section>' : ""}
             <section class="cartao"><header class="cartao__topo"><h2>Privacidade (LGPD)</h2></header>
               <p class="dica">A pedido do titular, os dados pessoais podem ser apagados. As demandas ficam, sem nome nem contato, para a estatística do mandato. Não dá para desfazer.</p>
               ${podeExcluir ? '<button class="btn btn--sec btn--perigo" type="button" id="mf-anonimizar">Apagar dados pessoais</button>' : ""}</section>
           </aside>
         </div>`;
+      if ($("#mf-planner")) api(`/api/painel/planner/citacoes?tipo=municipe&id=${m.id}`).then(({ itens }) => {
+        const c = $("#mf-planner");
+        if (!c || !itens.length) return;
+        c.querySelector("ul").innerHTML = itens.map((x) => `<li><a href="#/planner/${x.id}">${esc(x.titulo)}</a> <small class="dica">${dataBR(x.citado_em)}</small></li>`).join("");
+        c.hidden = false;
+      }).catch(() => {});
       $("#mf-editar")?.addEventListener("click", () => editarMunicipe(m).then((r) => r && carregar()));
       $("#mf-demanda")?.addEventListener("click", () => Painel.novaDemanda({ municipe: m }));
       $("#mf-lideranca")?.addEventListener("click", async () => {

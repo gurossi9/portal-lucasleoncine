@@ -29,6 +29,7 @@ require("./rotas/mandato");
 require("./rotas/documentos");
 require("./rotas/inicio");
 require("./rotas/mapa");
+require("./rotas/planner");
 
 const servidor = http.createServer(async (req, res) => {
   H.cabecalhosSeguranca(res);

@@ -45,7 +45,12 @@ Situação detalhada e histórico: `docs/STATUS.md`. Tudo em **português do Bra
    contorno IBGE em `server/dados-base/`; bairros pré-carregados de `public/config.js` (`garantirBairros`), polígonos por importação
    de GeoJSON WGS84; geocodificação só do endereço, com cache e 1 pedido/s (`MAPA_GEOCODER_INTERVALO_MS` só para teste); nunca
    sobrescreve ponto com `geo_origem` formulario/manual. Quem a liderança trouxe = `municipes.indicado_por_lideranca_id`.
-8. Planner. 9. Na Câmara. 10. Emendas/Prestação de contas. 11. Assistente IA.
+8. ✅ Planner (migração 009; `planner/planner.js`, `planner/modelos.js`, `rotas/planner.js`, `scripts/planner_docx.py`; front
+   `modulos/planner.js`): blocos JSON `{id,tipo,texto|linhas,feito,demanda}`; citação no texto `@[rótulo](municipe|demanda|documento:id)`;
+   `sincronizar` recalcula `planner_vinculos`/`planner_datas` a cada gravação; datas entram em `compromissos.eventos` (categoria planner);
+   edição com `versao` (409); checklist → demanda via `Painel.novaDemanda({aoCriar})` + `POST …/blocos/:bloco/demanda`;
+   `anonimizarMunicipe` chamado por `municipes.anonimizar`.
+9. Na Câmara. 10. Emendas/Prestação de contas. 11. Assistente IA.
 12. Posts/stories. 13. Eleições (off), suporte, canal de mensagem.
 
 ## Arquitetura (servidor `server/src/`)

@@ -63,6 +63,18 @@ const BUSCADORES = [
         .map((c) => ({ titulo: c.titulo, subtitulo: [dataHumana(c), c.local].filter(Boolean).join(" · "), selo: "Compromisso", link: `#/agenda/compromisso/${c.id}` }));
     },
   },  {
+    modulo: "planner", titulo: "Planner",
+    buscar(q) {
+      const t = `%${q}%`;
+      const { textoPuro } = require("./planner/planner");
+      return db.prepare(`SELECT id, titulo, blocos, atualizado_em FROM planner_paginas WHERE arquivada_em IS NULL AND (titulo LIKE ? OR blocos LIKE ?)
+        ORDER BY atualizado_em DESC LIMIT 5`).all(t, t).map((p) => {
+          const achado = JSON.parse(p.blocos).map((b) => textoPuro(b.texto || (b.linhas || []).flat().join(" "))).find((x) => x.toLowerCase().includes(q.toLowerCase()));
+          return { titulo: p.titulo, subtitulo: (achado || "").slice(0, 120), selo: "Página", link: `#/planner/${p.id}` };
+        });
+    },
+  },
+  {
     modulo: "liderancas", titulo: "Lideranças",
     buscar(q) {
       const t = `%${q}%`;

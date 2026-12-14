@@ -36,7 +36,8 @@ const compOu404 = (id) => { const c = Cp.buscar(id); if (!c || c.cancelado_em) t
 const RESUMO = ["titulo", "inicio", "fim", "dia_inteiro", "local", "tipo", "responsavel_id", "demanda_id"];
 const resumo = (c) => Object.fromEntries(RESUMO.map((k) => [k, c[k]]));
 
-painel("get", "/api/painel/agenda/eventos", ["agenda", "ver"], (req, res) => H.json(res, 200, Cp.eventos(consulta(req))));
+painel("get", "/api/painel/agenda/eventos", ["agenda", "ver"], (req, res, p, usuario) =>
+  H.json(res, 200, Cp.eventos({ ...consulta(req), planner: consulta(req).planner !== "0" && require("../permissoes").pode(usuario, "planner", "ver") })));
 
 painel("post", "/api/painel/agenda/compromissos", ["agenda", "criar"], async (req, res, p, usuario) => {
   const c = Cp.criar(await H.lerJson(req), usuario);

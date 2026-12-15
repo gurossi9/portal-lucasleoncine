@@ -37,6 +37,10 @@ const MODELOS = {
   antes_depois: { nome: "Antes e depois", campos: ["titulo", "texto", "local"], tags: ["antesedepois", "zeladoria"] },
   indicacao_atendida:   { nome: "Indicação atendida", campos: ["rua", "bairro", "servico"], tags: ["indicacaoatendida", "zeladoria"], formato: "story" },
   solicitacao_atendida: { nome: "Solicitação atendida", campos: ["rua", "bairro", "servico"], tags: ["solicitacaoatendida", "zeladoria"], formato: "story" },
+  emenda_entregue:   { nome: "Emenda entregue", campos: ["titulo", "destaque", "texto", "local"], tags: ["emendaimpositiva", "prestacaodecontas"], formato: "feed" },
+  data_comemorativa: { nome: "Data comemorativa", campos: ["data", "titulo", "texto"], tags: ["datacomemorativa"], formato: "feed" },
+  projeto_foto:      { nome: "Projeto de lei (com foto)", campos: ["titulo", "numero", "texto", "coautor"], tags: ["legislativo", "projetodelei"], formato: "feed" },
+  noticia:           { nome: "Notícia", campos: ["titulo", "texto"], tags: ["noticia"], formato: "feed" },
 };
 /** Foto padrão do selo "Vereador presente" (pode ser trocada ou retirada na arte). */
 const FOTO_VEREADOR = "/assets/vereador.jpg";
@@ -270,6 +274,7 @@ function enderecoAtendida(c) {
 function legendaAutomatica(modelo, c = {}) {
   const t = (s) => (s ? String(s).trim() : "");
   const ponto = (s) => (s && !/[.!?]$/.test(s) ? s + "." : s);
+  const sem = (s) => String(s || "").replace(/\*+/g, ""); // tira a marcação **negrito** / *destaque* da arte
   const rua = t(c.local).split(/\s+[—–-]\s+/)[0];
   const local = t(c.local) && !(rua && t(c.titulo).toLowerCase().includes(rua.toLowerCase())) ? ` em ${t(c.local)}` : "";
   const partes = {
@@ -281,6 +286,11 @@ function legendaAutomatica(modelo, c = {}) {
     evento: [ponto(t(c.titulo)), [t(c.data), t(c.hora), t(c.local)].filter(Boolean).join(" · "), ponto(t(c.texto)), "Participe!"],
     aniversario: [`Feliz aniversário${t(c.nome) ? `, ${t(c.nome)}` : ""}!`, ponto(t(c.texto))],
     antes_depois: [ponto(`Antes e depois${t(c.titulo) ? `: ${t(c.titulo)}` : ""}${local}`), ponto(t(c.texto)), "Tem uma demanda no seu bairro? Fale com o gabinete."],
+    emenda_entregue: [ponto(`${t(c.titulo) || "Emenda impositiva"} ${(t(c.destaque) || "entregue").replace(/!+$/, "").toLowerCase()}!`.replace(/\.!$/, "!")),
+      ponto(sem(`${t(c.texto)} ${t(c.local)}`.trim())), "Transparência: as emendas do mandato estão na prestação de contas."],
+    data_comemorativa: [`${t(c.data) ? t(c.data) + " — " : ""}${sem(t(c.titulo))}`, ponto(sem(t(c.texto)))],
+    projeto_foto: [ponto(`${sem(t(c.titulo)) || "Projeto de lei"}${t(c.numero) ? ` ${t(c.numero)}` : ""}`), ponto(sem(t(c.texto))), "Acompanhe a tramitação no site da Câmara."],
+    noticia: [ponto(sem(t(c.titulo))), t(c.texto) && !/legenda/i.test(c.texto) ? ponto(sem(t(c.texto))) : ""],
     indicacao_atendida: [ponto(`Indicação atendida${t(c.servico) ? `: ${t(c.servico).toLowerCase()}` : ""}${enderecoAtendida(c)}`),
       "O pedido chegou ao gabinete, virou Indicação na Câmara e foi atendido pela Prefeitura.", "Tem uma demanda no seu bairro? Fale com o gabinete pelo formulário no link da bio."],
     solicitacao_atendida: [ponto(`Solicitação atendida${t(c.servico) ? `: ${t(c.servico).toLowerCase()}` : ""}${enderecoAtendida(c)}`),

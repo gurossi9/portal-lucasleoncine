@@ -154,7 +154,7 @@ test("rotas: permissões, fotos da arte, exclusão apaga arquivos, demonstraçã
   r = await req(titular, "GET", "/api/painel/posts");
   const lista = await r.json();
   assert.ok(!lista.posts.some((x) => x.titulo === "Exemplo"));
-  assert.equal(lista.modelos.length, 10);
+  assert.equal(lista.modelos.length, 14);
 });
 
 test("vídeo: WebM → MP4 pelo ffmpeg quando existe; recusa o que não é WebM", { skip: spawnSync("ffmpeg", ["-version"]).status !== 0 && "sem ffmpeg" }, async () => {

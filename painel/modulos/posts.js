@@ -6,10 +6,12 @@
   const { $, esc, fmt, dataBR, api, post, toast, debounce } = Painel;
   const URL_P = "/api/painel/posts";
   const SLOTS = { acao: ["foto"], projeto: ["foto"], evento: ["foto"], aniversario: ["foto"], antes_depois: ["antes", "depois"], agenda: [], recado: [], numero: [],
-    indicacao_atendida: ["foto"], solicitacao_atendida: ["foto", "foto2", "vereador"] };
-  const OPCIONAL = { foto2: "opcional: divide a arte em duas fotos", vereador: "opcional: selo “Vereador presente”" };
-  const NOME_SLOT = { foto: "Foto", foto2: "Segunda foto (embaixo)", vereador: "Foto do vereador", antes: "Foto de antes", depois: "Foto de depois" };
-  const NOME_EL = { foto: "Foto", foto2: "Segunda foto", vereador: "Vereador presente", selo: "Carimbo “atendida”", antes: "Foto de antes", depois: "Foto de depois", texto: "Texto", logo: "Marca do gabinete" };
+    indicacao_atendida: ["foto"], solicitacao_atendida: ["foto", "foto2", "vereador"],
+    emenda_entregue: ["foto", "icone", "vereador"], data_comemorativa: ["foto", "destaque"], projeto_foto: ["foto"], noticia: ["foto"] };
+  const OPCIONAL = { foto2: "opcional: divide a arte em duas fotos", vereador: "opcional", icone: "opcional: logo ou ícone da entidade, de preferência PNG sem fundo",
+    destaque: "opcional: personagem ou símbolo, de preferência PNG sem fundo" };
+  const NOME_SLOT = { icone: "Logo / ícone", destaque: "Imagem em destaque", foto: "Foto", foto2: "Segunda foto (embaixo)", vereador: "Foto do vereador", antes: "Foto de antes", depois: "Foto de depois" };
+  const NOME_EL = { redes: "Siga nas redes", destaque: "Imagem em destaque", coautor: "Coautor", foto: "Foto", foto2: "Segunda foto", vereador: "Vereador presente", selo: "Carimbo “atendida”", antes: "Foto de antes", depois: "Foto de depois", texto: "Texto", logo: "Marca do gabinete" };
   const CAMPO = {
     titulo: { rotulo: "Título", max: 120 }, texto: { rotulo: "Texto", max: 400, area: true }, local: { rotulo: "Local (rua e bairro)", max: 120 },
     data: { rotulo: "Data", max: 60, dica: "Ex.: 15/12 ou Segunda, 15 de dezembro" }, hora: { rotulo: "Horário", max: 40 },
@@ -17,8 +19,14 @@
     numero: { rotulo: "Número", max: 40 }, situacao: { rotulo: "Situação", max: 80 }, nome: { rotulo: "Primeiro nome", max: 60 },
     rua: { rotulo: "Rua / avenida", max: 60, dica: "Ex.: Av. Rafael Vitta (sem número de casa)" }, bairro: { rotulo: "Bairro", max: 50, dica: "Sai como “Bairro: Vila Jones”" },
     servico: { rotulo: "Serviço feito", max: 50, dica: "Ex.: Roçagem · Manutenção em vazamento" },
+    destaque: { rotulo: "Destaque", max: 40 }, coautor: { rotulo: "Coautor (opcional)", max: 40, dica: "Nome de outro vereador que assina junto" },
   };
-  const ROTULO_MODELO = { projeto: { numero: "Número do projeto (ex.: PL 45/2026)" }, numero: { numero: "Número em destaque (ex.: 1.234 ou 87%)", titulo: "O que o número mede" } };
+  const ROTULO_MODELO = { projeto: { numero: "Número do projeto (ex.: PL 45/2026)" }, numero: { numero: "Número em destaque (ex.: 1.234 ou 87%)", titulo: "O que o número mede" },
+    emenda_entregue: { titulo: "Faixa azul (ex.: Emenda impositiva)", destaque: "Faixa amarela (ex.: Entregue!)", texto: "Texto (ex.: Novos materiais esportivos para a)",
+      local: "Destaque em amarelo (ex.: Ginástica Rítmica da AGRA)" },
+    data_comemorativa: { data: "Data (ex.: 15 de novembro)", titulo: "Título (ex.: Proclamação da *República*)", texto: "Texto (use **negrito** se quiser)" },
+    projeto_foto: { titulo: "Tipo (ex.: Projeto de lei)", numero: "Número (ex.: Nº 104/2026)", texto: "Texto (**negrito** e *DESTAQUE SUBLINHADO*)" },
+    noticia: { titulo: "Manchete", texto: "Rodapé (ex.: Saiba mais na legenda.)" } };
   const SELO_STATUS = { rascunho: "selo--atencao", pronto: "selo--acao-executada", publicado: "selo--acao-executada" };
 
   const imagens = new Map();
@@ -45,7 +53,7 @@
     const slide = indice > 0 ? (d.slides || [])[indice - 1] || {} : null;
     const fonte = slide ? slide.imagens || {} : d.imagens || {};
     const imgs = {};
-    for (const k of ["foto", "foto2", "vereador", "antes", "depois"]) imgs[k] = await carregarImg(fonte[k]?.src);
+    for (const k of ["foto", "foto2", "vereador", "icone", "destaque", "antes", "depois"]) imgs[k] = await carregarImg(fonte[k]?.src);
     const total = p.formato === "carrossel" ? 1 + (d.slides || []).length : 0;
     const caixas = PostsArte.desenhar(canvas.getContext("2d"), { modelo: p.modelo, formato: p.formato, campos: d.campos || {}, imagens: imgs,
       elementos: slide ? slide.elementos || {} : d.elementos || {}, gabinete: info?.gabinete || {}, t, editor, selecionado, indice, total, slide });
@@ -313,7 +321,7 @@
         try {
           const r = await Painel.enviar(`${URL_P}/${p.id}/imagens`, fd);
           p.imagens.push(r);
-          const vazio = slots.find((sl) => sl !== "vereador" && !im[sl]) || slots[0];
+          const vazio = slots.find((sl) => !["vereador", "icone", "destaque"].includes(sl) && !im[sl]) || slots[0];
           im[vazio] = { src: r.src };
           alterou(); montarFotos(); desenhar();
           toast("Foto enviada.");
@@ -384,7 +392,7 @@
     }
 
     /* ---------- seleção e arraste ---------- */
-    const ORDEM_HIT = ["selo", "vereador", "logo", "texto", "depois", "antes", "foto2", "foto"];
+    const ORDEM_HIT = ["selo", "redes", "coautor", "vereador", "destaque", "logo", "texto", "depois", "antes", "foto2", "foto"];
     function seletor() {
       $("#ps-sel").textContent = est.sel ? NOME_EL[est.sel] : "nenhum";
       const r = $("#ps-escala"); r.disabled = !est.sel || !podeEditar;

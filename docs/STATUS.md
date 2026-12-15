@@ -440,3 +440,9 @@ carimbo verde/marinho, rua/bairro/serviço em caixas brancas, marca "Vereador Lu
 (foto do site por padrão; pode trocar ou tirar). Tudo arrastável. "Criar arte" na demanda resolvida pergunta o modelo; no automático usa
 Indicação atendida quando a demanda está ligada a uma Indicação. Pendente conhecido: teste da fase 6 ("esperando resposta há 20 dias") falha
 por depender da data, já falhava antes desta mudança.
+
+### 15/12/2026 — Modelos de feed do Instagram do gabinete
+"Emenda entregue" (foto + faixas azul/amarela + "Siga nas redes @perfil"), "Data comemorativa" (fundo, faixa verde da data, título com
+palavra em amarelo, imagem em destaque opcional, faixa marinho com a marca), "Projeto de lei (com foto)" (título grande, número, texto com
+destaques sublinhados, coautor opcional) e "Notícia" (foto, manchete em caixa azul, rodapé vermelho). Lista vazia com filtro agora avisa
+"Nenhuma arte com esses filtros" e a demonstração tem exemplos dos modelos novos.

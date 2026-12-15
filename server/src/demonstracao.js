@@ -294,6 +294,10 @@ function popularPostsDemo() {
     ["Indicação atendida — Jd. Colina", "indicacao_atendida", "story", { campos: { rua: "Rua Paraná", bairro: "Jd. Colina", servico: "Manutenção em vazamento" } }, "rascunho"],
     ["Solicitação atendida — Vila Jones", "solicitacao_atendida", "story", { campos: { rua: "Av. Rafael Vitta", bairro: "Vila Jones", servico: "Roçagem" },
       imagens: { vereador: { src: "/assets/vereador.jpg" } } }, "rascunho"],
+    ["Emenda entregue — ginástica rítmica", "emenda_entregue", "feed", { campos: { titulo: "Emenda impositiva", destaque: "Entregue!", texto: "Novos materiais esportivos para a",
+      local: "Ginástica Rítmica da associação do bairro" }, imagens: { vereador: { src: "/assets/vereador.jpg" } } }, "rascunho"],
+    ["15 de novembro", "data_comemorativa", "feed", { campos: { data: "15 de novembro", titulo: "Proclamação da *República*",
+      texto: "Em **15 de novembro de 1889**, o Brasil proclamava a República, pondo fim ao período imperial." } }, "rascunho"],
   ];
   for (const [titulo, modelo, formato, dados, status] of exemplos) {
     if (modelo === "carrossel") {

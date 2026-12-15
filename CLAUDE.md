@@ -76,6 +76,8 @@ Situação detalhada e histórico: `docs/STATUS.md`. Tudo em **português do Bra
    tratamento, WhatsApp via `CanalMensagem`); `daDemanda` só resolvida, sem dado pessoal; WebM→MP4 opcional por `ffmpeg` (não está no Docker).
    Stories no padrão do gabinete: `indicacao_atendida` e `solicitacao_atendida` (campos rua/bairro/serviço, carimbo, marca com seta,
    selo "Vereador presente" opcional com `/assets/vereador.jpg`); "Criar arte" da demanda escolhe sozinho (Indicação ligada → indicação).
+   Feed no padrão do Instagram do gabinete: `emenda_entregue`, `data_comemorativa`, `projeto_foto`, `noticia` (texto aceita **negrito** e
+   *destaque*, desenhado por `textoRico`; slots extras `icone`, `destaque`, `vereador`).
 13. ✅ Eleições/suporte/canal (migração 014; `suporte.js`, `rotas/suporte.js` (também `/api/painel/eleicoes`); front `modulos/suporte.js`,
    `modulos/eleicoes.js`, link `#menu-suporte` no rodapé): Eleições só estrutura, `pode` nega tudo com `MODULO_ELEICOES` desligado;
    chamados de suporte (dono vê os seus, `suporte editar` vê todos e responde; avisos; e-mail opcional `SUPORTE_EMAIL`);

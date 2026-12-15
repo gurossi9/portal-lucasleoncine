@@ -5,13 +5,14 @@
  * Cores e fontes são as do painel (tokens de painel.css): marinho, azul, ciano, lima; Sora e Instrument Sans. */
 (function () {
   "use strict";
-  const COR = { verde: "#3FBE3B", verde2: "#2E9E2C", marinho: "#012355", marinho2: "#023475", azul: "#0F5398", ciano: "#23B7F2", lima: "#A2CF0A", branco: "#FFFFFF", suave: "rgba(255,255,255,.80)", fraco: "rgba(255,255,255,.55)" };
+  const COR = { amarelo: "#FFD21F", azulVivo: "#1F5FD6", verde: "#3FBE3B", verde2: "#2E9E2C", marinho: "#012355", marinho2: "#023475", azul: "#0F5398", ciano: "#23B7F2", lima: "#A2CF0A", branco: "#FFFFFF", suave: "rgba(255,255,255,.80)", fraco: "rgba(255,255,255,.55)" };
   const FT = '"Sora", system-ui, sans-serif';
   const FX = '"Instrument Sans", system-ui, sans-serif';
   const TAMANHOS = { feed: [1080, 1350], story: [1080, 1920], carrossel: [1080, 1350] };
   const SELO = new Path2D("M3 9.5 12 4l9 5.5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20.5h18");
   const ROTULO = { acao: "Ação do gabinete", agenda: "Agenda do dia", projeto: "Projeto", recado: "Recado", numero: "Em números",
-    evento: "Evento", aniversario: "", antes_depois: "Antes e depois", indicacao_atendida: "Indicação atendida", solicitacao_atendida: "Solicitação atendida" };
+    evento: "Evento", aniversario: "", antes_depois: "Antes e depois", indicacao_atendida: "Indicação atendida", solicitacao_atendida: "Solicitação atendida",
+    emenda_entregue: "Emenda entregue", data_comemorativa: "Data comemorativa", projeto_foto: "Projeto de lei", noticia: "Notícia" };
 
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const ease = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
@@ -458,6 +459,187 @@
     presenca(A, { x: W - (st ? 400 : 370), y: H - (st ? 520 : 470), w: st ? 380 : 350, h: st ? 470 : 430 });
   }
 
+
+  /* ---------------- feed no padrão do gabinete: emenda entregue, data comemorativa, projeto de lei, notícia ---------------- */
+  /** Texto com marcação simples: **negrito** e *destaque* (cor/estilo do modelo). Quebra palavra a palavra e alinha. */
+  function textoRico(ctx, texto, x, y, maxW, { tam = 38, lh = 1.22, fam = FX, peso = 400, cor = "#fff", forte = {}, destaque = {}, alinhar = "left", maxLinhas = 8 } = {}) {
+    if (!texto) return 0;
+    const pedacos = []; const re = /(\*\*[^*]+\*\*|\*[^*]+\*)/g; let ult = 0, m;
+    const add = (t, est) => t.split(/(\s+|\n)/).forEach((w) => { if (w === "\n") pedacos.push({ quebra: true }); else if (w && !/^\s+$/.test(w)) pedacos.push({ w, est }); });
+    while ((m = re.exec(texto))) { add(texto.slice(ult, m.index), null); add(m[0].replace(/^\*\*?|\*\*?$/g, ""), m[0].startsWith("**") ? "forte" : "destaque"); ult = m.index + m[0].length; }
+    add(texto.slice(ult), null);
+    const est = (e) => ({ peso, fam, cor, ...(e === "forte" ? { peso: 700, ...forte } : e === "destaque" ? { peso: 700, ...destaque } : {}) });
+    const medir = (p) => { const e = est(p.est); fonte(ctx, e.peso, tam * (e.escala || 1), e.fam); return ctx.measureText(e.caixa ? p.w.toUpperCase() : p.w).width; };
+    fonte(ctx, peso, tam, fam); const esp = ctx.measureText(" ").width;
+    const linhas = [[]]; let lw = 0;
+    for (const p of pedacos) {
+      if (p.quebra) { linhas.push([]); lw = 0; continue; }
+      const w = medir(p); const atual = linhas[linhas.length - 1];
+      if (atual.length && lw + esp + w > maxW) { linhas.push([]); lw = 0; }
+      linhas[linhas.length - 1].push({ ...p, largura: w }); lw += (linhas[linhas.length - 1].length > 1 ? esp : 0) + w;
+    }
+    const usadas = linhas.slice(0, maxLinhas); const alin = ctx.textAlign; ctx.textAlign = "left";
+    usadas.forEach((l, i) => {
+      const total = l.reduce((s, p) => s + p.largura, 0) + esp * Math.max(0, l.length - 1);
+      let cx = alinhar === "center" ? x - total / 2 : alinhar === "right" ? x - total : x; const cy = y + i * tam * lh;
+      l.forEach((p) => {
+        const e = est(p.est); fonte(ctx, e.peso, tam * (e.escala || 1), e.fam); ctx.fillStyle = e.cor; ctx.textBaseline = "top";
+        ctx.fillText(e.caixa ? p.w.toUpperCase() : p.w, cx, cy);
+        if (e.sublinhado) { ctx.fillRect(cx, cy + tam * 1.02, p.largura, Math.max(2, tam * 0.06)); }
+        cx += p.largura + esp;
+      });
+    });
+    ctx.textAlign = alin;
+    return usadas.length * tam * lh;
+  }
+  /** Pílula com texto (ex.: "EMENDA IMPOSITIVA"), com contorno opcional e leve inclinação. */
+  function pilula(ctx, texto, cx, cy, { tam = 64, fundo: f = COR.marinho2, cor = "#fff", borda = null, ang = 0, it = true, maxW = 940 } = {}) {
+    if (!texto) return [0, 0];
+    let t = tam; fonte(ctx, `${it ? "italic " : ""}800`, t, FT);
+    while (ctx.measureText(texto).width > maxW - t * 1.4 && t > 26) { t -= 2; fonte(ctx, `${it ? "italic " : ""}800`, t, FT); }
+    const w = ctx.measureText(texto).width + t * 1.3, h = t * 1.42;
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate((ang * Math.PI) / 180);
+    if (borda) { ctx.fillStyle = borda; ctx.beginPath(); ctx.roundRect(-w / 2 - 8, -h / 2 - 8, w + 16, h + 16, h / 2 + 8); ctx.fill(); }
+    ctx.fillStyle = f; ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, h / 2); ctx.fill();
+    ctx.fillStyle = cor; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(texto, 0, t * 0.04);
+    ctx.textAlign = "left"; ctx.restore();
+    return [w, h];
+  }
+  const arroba = (gab) => "@" + (gab.instagram ? String(gab.instagram).replace(/^.*instagram\.com\//i, "").replace(/[@/?].*$/, "") : String(gab.nome || "").replace(/\s+/g, ""));
+  /** Pílula escura "Siga nas redes ✓ @perfil" com a foto do vereador. */
+  function sigaRedes(A, base) {
+    elemento(A, "redes", base, [0.4, 0.14], (w, h) => {
+      const { ctx, gab } = A; const at = arroba(gab);
+      const tam = h * 0.3; fonte(ctx, "italic 800", tam * 1.1, FX); const wt = Math.max(ctx.measureText(at).width, tam * 7.5);
+      const pw = h + 24 + wt + h * 0.45;
+      ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.beginPath(); ctx.roundRect(-3, -3, pw + 6, h + 6, (h + 6) / 2); ctx.fill();
+      ctx.fillStyle = "#0A1530"; ctx.beginPath(); ctx.roundRect(0, 0, pw, h, h / 2); ctx.fill();
+      if (A.img.vereador) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(h / 2, h / 2, h / 2 - 3, 0, Math.PI * 2); ctx.fill(); foto(ctx, A.img.vereador, 7, 7, h - 14, h - 14, { circulo: true }); }
+      const tx = A.img.vereador ? h + 18 : h * 0.45;
+      fonte(ctx, "italic 400", tam, FX); ctx.fillStyle = "#fff"; ctx.textBaseline = "middle"; ctx.fillText("Siga nas redes", tx, h * 0.33);
+      const ws = ctx.measureText("Siga nas redes").width;
+      ctx.fillStyle = "#1D9BF0"; ctx.beginPath(); ctx.arc(tx + ws + tam * 0.7, h * 0.33, tam * 0.45, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = tam * 0.1; ctx.lineCap = "round"; ctx.beginPath();
+      ctx.moveTo(tx + ws + tam * 0.5, h * 0.33); ctx.lineTo(tx + ws + tam * 0.65, h * 0.33 + tam * 0.16); ctx.lineTo(tx + ws + tam * 0.92, h * 0.33 - tam * 0.17); ctx.stroke();
+      fonte(ctx, "italic 800", tam * 1.1, FX); ctx.fillStyle = "#fff"; ctx.fillText(at, tx, h * 0.7);
+      return { w: pw, h };
+    });
+  }
+  function checkAmarelo(ctx, cx, cy, r) {
+    ctx.strokeStyle = COR.amarelo; ctx.lineWidth = r * 0.16; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = COR.amarelo; ctx.beginPath(); ctx.arc(cx, cy, r * 0.78, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = COR.marinho; ctx.lineWidth = r * 0.24; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.moveTo(cx - r * 0.4, cy); ctx.lineTo(cx - r * 0.1, cy + r * 0.32); ctx.lineTo(cx + r * 0.45, cy - r * 0.35); ctx.stroke();
+  }
+
+  function emenda_entregue(A) {
+    const c = A.c; const { ctx, W, H } = A; const hf = Math.round(H * 0.56);
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, COR.azulVivo); g.addColorStop(1, COR.marinho); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    fotoCheia(A, "foto", 0, 0, W, hf, "Foto");
+    const s = ctx.createLinearGradient(0, hf * 0.62, 0, hf + 4); s.addColorStop(0, "rgba(31,95,214,0)"); s.addColorStop(1, COR.azulVivo); ctx.fillStyle = s; ctx.fillRect(0, hf * 0.62, W, hf * 0.38 + 4);
+    elemento(A, "selo", { x: 60, y: hf - 150, w: W - 120, h: 330 }, [0.12, 0.14], (w) => {
+      checkAmarelo(ctx, w / 2, 62, 58);
+      pilula(ctx, (c.titulo || "Emenda impositiva").toUpperCase(), w / 2, 175, { tam: 66, fundo: COR.marinho2, borda: "#2F7BEA", ang: -2 });
+      const [pw] = pilula(ctx, (c.destaque || "Entregue!").toUpperCase(), w / 2, 278, { tam: 74, fundo: COR.amarelo, cor: COR.marinho, borda: COR.marinho, ang: -2, maxW: 760 });
+      ctx.strokeStyle = COR.amarelo; ctx.lineWidth = 9; ctx.lineCap = "round"; // tracinhos de brilho
+      [[-28, 0], [0, 4], [26, 8]].forEach(([dy, dx], i) => { ctx.beginPath(); ctx.moveTo(w / 2 + pw / 2 + 26 + dx, 268 + dy * 1.3); ctx.lineTo(w / 2 + pw / 2 + 58 + dx + (i === 1 ? 10 : 0), 262 + dy * 1.9); ctx.stroke(); });
+      return { w, h: 330 };
+    });
+    elemento(A, "texto", { x: 90, y: hf + 220, w: W - 180, h: 260 }, [0.24, 0.14], (w) => {
+      const temIcone = !!A.img.icone; const xt = temIcone ? 290 : 0;
+      if (temIcone) { const im = A.img.icone; const k = Math.min(240 / im.naturalWidth, 230 / im.naturalHeight); ctx.drawImage(im, (240 - im.naturalWidth * k) / 2, (230 - im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k);
+        ctx.fillStyle = "#fff"; ctx.fillRect(262, 10, 4, 210); }
+      let y = textoRico(ctx, c.texto, xt, 10, w - xt, { tam: 44, fam: FX, peso: "italic 400", maxLinhas: 3 });
+      y += textoRico(ctx, c.local ? `*${c.local.replace(/\*/g, "")}*` : "", xt, 10 + y, w - xt, { tam: 46, fam: FX, peso: "italic 400", destaque: { peso: "italic 800", cor: COR.amarelo }, maxLinhas: 2 });
+      if (!temIcone && y) { ctx.fillStyle = COR.amarelo; ctx.fillRect(-26, 12, 6, y - 8); }
+      return { w, h: Math.max(y + 10, 80) };
+    });
+    sigaRedes(A, { x: W / 2 - 270, y: H - 150, w: 540, h: 110 });
+  }
+
+  function data_comemorativa(A) {
+    const c = A.c; const { ctx, W, H } = A; const st = story(A);
+    fotoCheia(A, "foto", 0, 0, W, H, "Fundo");
+    const v = ctx.createLinearGradient(0, 0, 0, H); v.addColorStop(0, "rgba(1,35,85,.35)"); v.addColorStop(0.5, "rgba(1,35,85,.15)"); v.addColorStop(1, "rgba(1,35,85,.55)"); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+    elemento(A, "selo", { x: 60, y: st ? 120 : 60, w: W - 120, h: 360 }, [0.06, 0.14], (w) => {
+      pilula(ctx, (c.data || "").toUpperCase(), w / 2, 48, { tam: 54, fundo: COR.verde2, it: false, ang: -1.5, maxW: 760 });
+      // título: palavras entre *asteriscos* em amarelo; sem marcação, a última palavra
+      let t = String(c.titulo || "").toUpperCase(); if (t && !t.includes("*")) t = t.replace(/(\S+)\s*$/, "*$1*");
+      let tam = 132; fonte(ctx, 800, tam, FT);
+      const limpo = t.replace(/\*/g, ""); while (tam > 60 && quebrar(ctx, limpo, w).length > 2) { tam -= 4; fonte(ctx, 800, tam, FT); }
+      ctx.save(); ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+      const ht = textoRico(ctx, t, w / 2, 110, w, { tam, lh: 1.0, fam: FT, peso: 800, destaque: { peso: 800, cor: COR.amarelo }, alinhar: "center", maxLinhas: 2 });
+      ctx.restore();
+      return { w, h: 110 + ht };
+    });
+    if (A.img.destaque) elemento(A, "destaque", { x: 0, y: H * (st ? 0.42 : 0.4), w: W * 0.5, h: H * 0.48 }, [0.16, 0.14], (w, h) => {
+      const im = A.img.destaque;
+      if (temTransparencia(im)) { const k = Math.min(w / im.naturalWidth, h / im.naturalHeight); ctx.drawImage(im, 0, h - im.naturalHeight * k, im.naturalWidth * k, im.naturalHeight * k); }
+      else { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(24, 0, w - 24, h, 30); ctx.fill(); foto(ctx, im, 36, 12, w - 48, h - 24, { raio: 24 }); }
+    });
+    const xt = A.img.destaque ? W * 0.52 : 120;
+    elemento(A, "texto", { x: xt, y: H * (st ? 0.48 : 0.45), w: W - xt - 80, h: 420 }, [0.26, 0.14], (w) => {
+      ctx.save(); ctx.shadowColor = "rgba(0,0,0,.55)"; ctx.shadowBlur = 10;
+      const h = textoRico(ctx, c.texto, w - 30, 0, w - 30, { tam: 40, fam: FX, peso: 500, alinhar: "right", maxLinhas: 9 });
+      ctx.restore();
+      if (h) { ctx.fillStyle = COR.lima; ctx.fillRect(w - 8, 6, 8, h - 6); }
+      return { w, h: Math.max(h, 60) };
+    });
+    ctx.fillStyle = COR.marinho; ctx.fillRect(0, H - 150, W, 150); ctx.fillStyle = COR.lima; ctx.fillRect(0, H - 150, W, 6);
+    marcaNome(A, { x: W / 2 - 130, y: H - 152, w: 300, h: 140 });
+  }
+
+  function projeto_foto(A) {
+    const c = A.c; const { ctx, W, H } = A;
+    fotoCheia(A, "foto", 0, 0, W, H, "Foto");
+    const g = ctx.createLinearGradient(0, H * 0.25, 0, H); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(0.45, "rgba(0,0,0,.45)"); g.addColorStop(1, "rgba(0,0,0,.8)"); ctx.fillStyle = g; ctx.fillRect(0, H * 0.25, W, H * 0.75);
+    elemento(A, "texto", { x: W * 0.36, y: H * 0.38, w: W * 0.6, h: H * 0.42 }, [0.1, 0.16], (w) => {
+      ctx.save(); ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 16;
+      let tam = 118; const tipo = (c.titulo || "Projeto de lei").toUpperCase(); fonte(ctx, 800, tam, FT);
+      while (tam > 60 && quebrar(ctx, tipo, w).length > 2) { tam -= 4; fonte(ctx, 800, tam, FT); }
+      ctx.textAlign = "center";
+      let y = paragrafo(ctx, tipo, w / 2, 0, w, { tam, peso: 800, fam: FT, cor: "#fff", lh: 0.98, maxLinhas: 2 });
+      ctx.restore(); ctx.save(); ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 16;
+      if (c.numero) { fonte(ctx, 800, tam * 0.78, FT); ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillText(c.numero.toUpperCase(), w / 2, y + 6, w); y += tam * 0.78 * 1.12 + 18; }
+      y += textoRico(ctx, c.texto, w / 2, y, w, { tam: 40, lh: 1.2, fam: FT, peso: 500, alinhar: "center", maxLinhas: 6,
+        forte: { peso: 800 }, destaque: { peso: 800, caixa: true, sublinhado: true, escala: 1.12 } });
+      ctx.restore(); ctx.textAlign = "left";
+      return { w, h: y };
+    });
+    marcaNome(A, { x: W - 320, y: H - 170, w: 260, h: 120 });
+    if (c.coautor) elemento(A, "coautor", { x: W - 640, y: H - 160, w: 290, h: 110 }, [0.36, 0.14], (w, h) => {
+      ctx.textAlign = "center"; fonte(ctx, 600, 22, FT); if ("letterSpacing" in ctx) ctx.letterSpacing = "6px";
+      ctx.fillStyle = "#fff"; ctx.textBaseline = "top"; ctx.fillText(String(A.gab.cargo || "Vereador").toUpperCase(), w / 2, 6);
+      if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
+      let t = 56; fonte(ctx, 800, t, FT); while (ctx.measureText(c.coautor).width > w && t > 26) { t -= 2; fonte(ctx, 800, t, FT); }
+      ctx.fillText(c.coautor, w / 2, 38); ctx.textAlign = "left";
+      ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.fillRect(w + 22, 10, 3, h - 20);
+    });
+  }
+
+  function noticia(A) {
+    const c = A.c; const { ctx, W, H } = A; const st = story(A); const hf = Math.round(H * (st ? 0.62 : 0.72));
+    ctx.fillStyle = "#0B1A33"; ctx.fillRect(0, 0, W, H);
+    fotoCheia(A, "foto", 0, 0, W, hf + 120, "Foto");
+    const g = ctx.createLinearGradient(0, hf - 100, 0, H); g.addColorStop(0, "rgba(11,26,51,0)"); g.addColorStop(0.35, "rgba(11,26,51,.85)"); g.addColorStop(1, "#0B1A33"); ctx.fillStyle = g; ctx.fillRect(0, hf - 100, W, H - hf + 100);
+    elemento(A, "texto", { x: 80, y: hf - 60, w: W - 160, h: 300 }, [0.1, 0.16], (w) => {
+      fonte(ctx, 700, 44, FT); let tam = 46;
+      while (tam > 30 && quebrar(ctx, c.titulo || "", w - 60).length > 4) { tam -= 2; fonte(ctx, 700, tam, FT); }
+      const linhas = Math.min(4, quebrar(ctx, c.titulo || "", w - 60).length || 1); const h = linhas * tam * 1.25 + 40;
+      ctx.fillStyle = "rgba(31,95,214,.82)"; ctx.fillRect(0, 0, w, h); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, 8, h);
+      paragrafo(ctx, c.titulo, 34, 20, w - 60, { tam, peso: 700, fam: FT, cor: "#fff", lh: 1.25, maxLinhas: 4 });
+      return { w, h };
+    });
+    const rod = (c.texto || "Saiba mais na legenda.").toUpperCase();
+    fonte(ctx, 600, 26, FX); if ("letterSpacing" in ctx) ctx.letterSpacing = "1px";
+    const rw = ctx.measureText(rod).width + 90;
+    ctx.fillStyle = "#D7262B"; ctx.beginPath(); ctx.moveTo(W - rw, H); ctx.lineTo(W - rw + 30, H - 90); ctx.quadraticCurveTo(W - rw + 40, H - 100, W - rw + 70, H - 100); ctx.lineTo(W, H - 100); ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.textBaseline = "middle"; ctx.fillText(rod, W - rw + 60, H - 50);
+    if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
+    marcaNome(A, { x: 70, y: H - 170, w: 260, h: 120 });
+  }
+
+  Object.assign(MODELOS, { emenda_entregue, data_comemorativa, projeto_foto, noticia });
   MODELOS.indicacao_atendida = indicacao_atendida;
   MODELOS.solicitacao_atendida = solicitacao_atendida;
 

@@ -91,7 +91,12 @@
           <span class="ps-card__corpo"><strong>${esc(p.titulo)}</strong>
             <small>${esc(p.modelo_nome)} · ${esc(r.formatos[p.formato] || p.formato)}</small>
             <small><span class="selo ${SELO_STATUS[p.status] || ""}">${esc(r.status[p.status])}</span> ${dataBR(p.atualizado_em)}${p.demo ? ' · <span class="selo selo--demo">exemplo</span>' : ""}</small></span></a>`).join("")
-        : `<div class="vazio cartao"><p>Nenhuma arte ainda.</p>${Painel.pode("posts", "criar") ? "<p class=\"dica\">Clique em <strong>Nova arte</strong> ou, numa demanda resolvida, em <strong>Criar arte</strong>.</p>" : ""}</div>`;
+        : Object.values(filtro).some(Boolean)
+          ? `<div class="vazio cartao"><p>Nenhuma arte com esses filtros.</p><p class="dica"><button type="button" class="btn btn--sec" id="ps-limpar-filtros">Mostrar todas</button></p></div>`
+          : `<div class="vazio cartao"><p>Nenhuma arte ainda.</p>${Painel.pode("posts", "criar") ? "<p class=\"dica\">Clique em <strong>Nova arte</strong> ou, numa demanda resolvida, em <strong>Criar arte</strong>.</p>" : ""}</div>`;
+      $("#ps-limpar-filtros")?.addEventListener("click", () => {
+        filtro.modelo = filtro.status = filtro.q = ""; $("#ps-f-modelo").value = ""; $("#ps-f-status").value = ""; $("#ps-f-q").value = ""; carregar();
+      });
       await PostsArte.carregarFontes();
       for (const p of r.posts.slice(0, 40)) { // miniaturas
         if (!vivo) return;

@@ -291,6 +291,9 @@ function popularPostsDemo() {
     ["Agenda de segunda", "agenda", "story", { campos: { data: "Segunda, 15/12", titulo: "Compromissos do gabinete", itens: "9h — Visita à UBS do Jardim da Paz\n11h — Reunião com moradores do São Vito\n14h — Sessão ordinária na Câmara\n17h — Atendimento no gabinete" } }, "rascunho"],
     ["Pedidos atendidos no ano", "numero", "feed", { campos: { numero: "128", titulo: "pedidos de moradores resolvidos em 2026", texto: "Iluminação, tapa-buracos, poda e calçadas: cada pedido acompanhado do protocolo à solução." } }, "pronto"],
     ["Como pedir pelo formulário", "carrossel", null, null, null],
+    ["Indicação atendida — Jd. Colina", "indicacao_atendida", "story", { campos: { rua: "Rua Paraná", bairro: "Jd. Colina", servico: "Manutenção em vazamento" } }, "rascunho"],
+    ["Solicitação atendida — Vila Jones", "solicitacao_atendida", "story", { campos: { rua: "Av. Rafael Vitta", bairro: "Vila Jones", servico: "Roçagem" },
+      imagens: { vereador: { src: "/assets/vereador.jpg" } } }, "rascunho"],
   ];
   for (const [titulo, modelo, formato, dados, status] of exemplos) {
     if (modelo === "carrossel") {

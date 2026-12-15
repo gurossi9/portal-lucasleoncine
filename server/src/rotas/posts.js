@@ -14,7 +14,8 @@ const exigir = (usuario, modulo, acao, msg) => { if (!pode(usuario, modulo, acao
 painel("get", "/api/painel/posts", ["posts", "ver"], async (req, res, p, usuario) => {
   H.json(res, 200, {
     posts: P.listar(consulta(req)),
-    modelos: Object.entries(P.MODELOS).map(([id, m]) => ({ id, nome: m.nome, campos: m.campos })),
+    modelos: Object.entries(P.MODELOS).map(([id, m]) => ({ id, nome: m.nome, campos: m.campos, formato: m.formato || null })),
+    foto_vereador: P.FOTO_VEREADOR,
     formatos: P.FORMATOS, status: P.STATUS,
     gabinete: { nome: config.vereador.nome, cargo: config.vereador.cargo, camara: config.vereador.camara, cidade: config.vereador.cidade, uf: config.vereador.uf,
       ...require("../configuracoes").ler("gabinete", {}) },
@@ -37,7 +38,8 @@ painel("post", "/api/painel/posts/aniversario", ["posts", "criar"], async (req, 
 
 painel("post", "/api/painel/posts/da-demanda", ["posts", "criar"], async (req, res, p, usuario) => {
   exigir(usuario, "demandas", "ver", "Criar arte a partir de demanda exige acesso a Demandas.");
-  const r = P.daDemanda((await H.lerJson(req)).demanda, usuario);
+  const corpo = await H.lerJson(req);
+  const r = P.daDemanda(corpo.demanda, usuario, corpo.modelo);
   auditar({ usuario, acao: "posts.criar", tabela: "posts", registro: String(r.id), detalhe: `a partir da demanda ${r.protocolo}`, ipHash: ipHash(req) });
   H.json(res, 201, r);
 });

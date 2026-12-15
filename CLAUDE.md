@@ -74,6 +74,8 @@ Situação detalhada e histórico: `docs/STATUS.md`. Tudo em **português do Bra
    `{campos, imagens:{slot:{src}}, elementos:{nome:{dx,dy,s}}, slides:[…]}`; `sanitizar` só aceita `src` do painel (`SRC_OK`);
    `alertas()` avisa promoção pessoal/campanha; legenda IA mascarada (aniversário nunca vai à IA); `doAniversario` (primeiro nome sem
    tratamento, WhatsApp via `CanalMensagem`); `daDemanda` só resolvida, sem dado pessoal; WebM→MP4 opcional por `ffmpeg` (não está no Docker).
+   Stories no padrão do gabinete: `indicacao_atendida` e `solicitacao_atendida` (campos rua/bairro/serviço, carimbo, marca com seta,
+   selo "Vereador presente" opcional com `/assets/vereador.jpg`); "Criar arte" da demanda escolhe sozinho (Indicação ligada → indicação).
 13. ✅ Eleições/suporte/canal (migração 014; `suporte.js`, `rotas/suporte.js` (também `/api/painel/eleicoes`); front `modulos/suporte.js`,
    `modulos/eleicoes.js`, link `#menu-suporte` no rodapé): Eleições só estrutura, `pode` nega tudo com `MODULO_ELEICOES` desligado;
    chamados de suporte (dono vê os seus, `suporte editar` vê todos e responde; avisos; e-mail opcional `SUPORTE_EMAIL`);

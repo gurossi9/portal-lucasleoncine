@@ -25,7 +25,7 @@ const erro = (status, msg) => Object.assign(new Error(msg), { status });
 const limpar = (v, max) => String(v ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, max);
 const hojeSP = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
 
-/** Os 8 modelos. `campos` = o que a equipe preenche (o desenho de cada um fica no painel, em modulos/posts-modelos.js). */
+/** Os modelos (8 originais + os 2 stories de "atendida" no padrão visual do gabinete). `campos` = o que a equipe preenche (o desenho de cada um fica no painel, em modulos/posts-modelos.js). */
 const MODELOS = {
   acao:         { nome: "Ação / entrega", campos: ["titulo", "texto", "local", "data"], tags: ["trabalho", "zeladoria"] },
   agenda:       { nome: "Agenda do dia", campos: ["titulo", "itens", "data"], tags: ["agenda"] },
@@ -35,7 +35,11 @@ const MODELOS = {
   evento:       { nome: "Evento", campos: ["titulo", "data", "hora", "local", "texto"], tags: ["evento", "participe"] },
   aniversario:  { nome: "Aniversário", campos: ["nome", "texto"], tags: [] },
   antes_depois: { nome: "Antes e depois", campos: ["titulo", "texto", "local"], tags: ["antesedepois", "zeladoria"] },
+  indicacao_atendida:   { nome: "Indicação atendida", campos: ["rua", "bairro", "servico"], tags: ["indicacaoatendida", "zeladoria"], formato: "story" },
+  solicitacao_atendida: { nome: "Solicitação atendida", campos: ["rua", "bairro", "servico"], tags: ["solicitacaoatendida", "zeladoria"], formato: "story" },
 };
+/** Foto padrão do selo "Vereador presente" (pode ser trocada ou retirada na arte). */
+const FOTO_VEREADOR = "/assets/vereador.jpg";
 const FORMATOS = { feed: "Feed (4:5)", story: "Story em vídeo (9:16)", carrossel: "Carrossel" };
 const STATUS = { rascunho: "Rascunho", pronto: "Pronto", publicado: "Publicado" };
 
@@ -211,7 +215,7 @@ function whatsappAniversario(m) {
 }
 
 /* ------------------------------ A partir de uma demanda resolvida ------------------------------ */
-function daDemanda(demandaId, usuario) {
+function daDemanda(demandaId, usuario, modeloPedido) {
   const d = db.prepare("SELECT * FROM demandas WHERE id = ? OR protocolo = ?").get(Number(demandaId) || 0, String(demandaId));
   if (!d) throw erro(404, "Demanda não encontrada.");
   if (d.etapa !== "resolvido") throw erro(422, `A arte de entrega parte de uma demanda resolvida (esta está em "${ETAPAS[d.etapa]?.nome || d.etapa}").`);
@@ -223,10 +227,26 @@ function daDemanda(demandaId, usuario) {
   const src = (f) => f != null ? { src: `/api/painel/demandas/${d.id}/fotos/${f}` } : undefined;
   const local = [d.logradouro ? String(d.logradouro).replace(/,?\s*\d+.*$/, "") : null, d.bairro].filter(Boolean).join(" — ");
   const antesDepois = antes != null && depois != null;
+  const titulo = `${assunto} — ${d.bairro || d.protocolo}`;
+  // padrão: story "Indicação atendida" quando a demanda virou Indicação; senão "Solicitação atendida"
+  const temIndicacao = !!db.prepare(`SELECT 1 FROM documento_demandas x JOIN documentos o ON o.id = x.documento_id
+    WHERE x.demanda_id = ? AND o.tipo = 'indicacao' LIMIT 1`).get(d.id);
+  const modelo = ["indicacao_atendida", "solicitacao_atendida", "antes_depois", "acao"].includes(modeloPedido) ? modeloPedido
+    : temIndicacao ? "indicacao_atendida" : "solicitacao_atendida";
   // nada de nome, telefone nem número da casa do munícipe: só assunto, rua e bairro
-  const campos = { titulo: `${assunto}: pedido atendido`, texto: `Pedido de moradores encaminhado pelo gabinete e atendido pela Prefeitura.`, local };
-  const p = criar({ modelo: antesDepois ? "antes_depois" : "acao", formato: "feed", titulo: `${assunto} — ${d.bairro || d.protocolo}`,
-    dados: { campos, imagens: antesDepois ? { antes: src(antes), depois: src(depois) } : { foto: src(depois ?? antes) } } }, usuario, { demanda_id: d.id });
+  let p;
+  if (modelo === "indicacao_atendida" || modelo === "solicitacao_atendida") {
+    const rua = d.logradouro ? String(d.logradouro).replace(/,?\s*\d+.*$/, "").trim() : "";
+    const campos = { rua, bairro: d.bairro || "", servico: assunto };
+    const imagens = modelo === "indicacao_atendida" ? { foto: src(depois ?? antes) }
+      : { foto: src(antes ?? depois), foto2: antes != null && depois != null ? src(depois) : undefined, vereador: { src: FOTO_VEREADOR } };
+    p = criar({ modelo, formato: "story", titulo, dados: { campos, imagens } }, usuario, { demanda_id: d.id });
+  } else {
+    const campos = { titulo: `${assunto}: pedido atendido`, texto: `Pedido de moradores encaminhado pelo gabinete e atendido pela Prefeitura.`, local };
+    const ad = modelo === "antes_depois" && antesDepois;
+    p = criar({ modelo: ad ? "antes_depois" : "acao", formato: "feed", titulo,
+      dados: { campos, imagens: ad ? { antes: src(antes), depois: src(depois) } : { foto: src(depois ?? antes) } } }, usuario, { demanda_id: d.id });
+  }
   return paraApi(p, { completo: true });
 }
 
@@ -239,6 +259,13 @@ Regras obrigatórias (estrutura pública, princípio da impessoalidade, art. 37,
 - Até 600 caracteres, no máximo 2 emojis, termine convidando a acompanhar ou a procurar o gabinete quando fizer sentido.
 - De 3 a 6 hashtags relevantes e locais, sem acento, sem hashtags de campanha.
 Responda só com JSON: {"legenda": "...", "hashtags": ["#..."]}`;
+
+/** " na Av. Rafael Vitta, Vila Jones" (campos rua/bairro dos stories de atendida). */
+function enderecoAtendida(c) {
+  const rua = String(c.rua || "").trim(), bairro = String(c.bairro || "").trim().replace(/^bairro:?\s*/i, "");
+  if (!rua && !bairro) return "";
+  return ` ${rua ? "na " + rua : "no bairro"}${rua && bairro ? ", " : " "}${bairro}`.replace(/\s+$/, "");
+}
 
 function legendaAutomatica(modelo, c = {}) {
   const t = (s) => (s ? String(s).trim() : "");
@@ -254,10 +281,14 @@ function legendaAutomatica(modelo, c = {}) {
     evento: [ponto(t(c.titulo)), [t(c.data), t(c.hora), t(c.local)].filter(Boolean).join(" · "), ponto(t(c.texto)), "Participe!"],
     aniversario: [`Feliz aniversário${t(c.nome) ? `, ${t(c.nome)}` : ""}!`, ponto(t(c.texto))],
     antes_depois: [ponto(`Antes e depois${t(c.titulo) ? `: ${t(c.titulo)}` : ""}${local}`), ponto(t(c.texto)), "Tem uma demanda no seu bairro? Fale com o gabinete."],
+    indicacao_atendida: [ponto(`Indicação atendida${t(c.servico) ? `: ${t(c.servico).toLowerCase()}` : ""}${enderecoAtendida(c)}`),
+      "O pedido chegou ao gabinete, virou Indicação na Câmara e foi atendido pela Prefeitura.", "Tem uma demanda no seu bairro? Fale com o gabinete pelo formulário no link da bio."],
+    solicitacao_atendida: [ponto(`Solicitação atendida${t(c.servico) ? `: ${t(c.servico).toLowerCase()}` : ""}${enderecoAtendida(c)}`),
+      "Pedido de moradores encaminhado pelo gabinete e atendido pela Prefeitura.", "Tem uma demanda no seu bairro? Fale com o gabinete pelo formulário no link da bio."],
   }[modelo] || [t(c.titulo), t(c.texto)];
   const semAcento = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
   const tags = [semAcento(config.vereador.cidade), ...(MODELOS[modelo]?.tags || [])];
-  if (modelo !== "aniversario" && c.local) { const b = semAcento(String(c.local).split("—").pop()); if (b && b.length < 30) tags.push(b); }
+  if (modelo !== "aniversario" && (c.bairro || c.local)) { const b = semAcento(String(c.bairro || c.local).split("—").pop()); if (b && b.length < 30) tags.push(b); }
   return { legenda: partes.filter(Boolean).join("\n\n"), hashtags: [...new Set(tags)].filter(Boolean).map((x) => "#" + x) };
 }
 
@@ -315,5 +346,5 @@ async function converterVideo(buf) {
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { MODELOS, FORMATOS, STATUS, SRC_OK, sanitizar, alertas, buscar, buscarOu404, paraApi, listar, criar, editar, excluir,
+module.exports = { FOTO_VEREADOR, MODELOS, FORMATOS, STATUS, SRC_OK, sanitizar, alertas, buscar, buscarOu404, paraApi, listar, criar, editar, excluir,
   adicionarImagem, arquivoImagem, aniversariantes, doAniversario, daDemanda, legenda, legendaAutomatica, temFfmpeg, converterVideo };

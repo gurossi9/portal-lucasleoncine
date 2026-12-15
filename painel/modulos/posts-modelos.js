@@ -5,13 +5,13 @@
  * Cores e fontes são as do painel (tokens de painel.css): marinho, azul, ciano, lima; Sora e Instrument Sans. */
 (function () {
   "use strict";
-  const COR = { marinho: "#012355", marinho2: "#023475", azul: "#0F5398", ciano: "#23B7F2", lima: "#A2CF0A", branco: "#FFFFFF", suave: "rgba(255,255,255,.80)", fraco: "rgba(255,255,255,.55)" };
+  const COR = { verde: "#3FBE3B", verde2: "#2E9E2C", marinho: "#012355", marinho2: "#023475", azul: "#0F5398", ciano: "#23B7F2", lima: "#A2CF0A", branco: "#FFFFFF", suave: "rgba(255,255,255,.80)", fraco: "rgba(255,255,255,.55)" };
   const FT = '"Sora", system-ui, sans-serif';
   const FX = '"Instrument Sans", system-ui, sans-serif';
   const TAMANHOS = { feed: [1080, 1350], story: [1080, 1920], carrossel: [1080, 1350] };
   const SELO = new Path2D("M3 9.5 12 4l9 5.5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20.5h18");
   const ROTULO = { acao: "Ação do gabinete", agenda: "Agenda do dia", projeto: "Projeto", recado: "Recado", numero: "Em números",
-    evento: "Evento", aniversario: "", antes_depois: "Antes e depois" };
+    evento: "Evento", aniversario: "", antes_depois: "Antes e depois", indicacao_atendida: "Indicação atendida", solicitacao_atendida: "Solicitação atendida" };
 
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const ease = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
@@ -19,7 +19,7 @@
 
   async function carregarFontes() {
     if (!document.fonts?.load) return;
-    await Promise.all(["700 80px Sora", "600 40px Sora", '400 40px "Instrument Sans"', '600 40px "Instrument Sans"']
+    await Promise.all(["800 80px Sora", "700 80px Sora", "600 40px Sora", 'italic 400 40px "Instrument Sans"', 'italic 700 40px "Instrument Sans"', '400 40px "Instrument Sans"', '600 40px "Instrument Sans"']
       .map((f) => document.fonts.load(f).catch(() => null)));
   }
 
@@ -284,6 +284,182 @@
       logo(A, { x: 60, y: A.H - 150, w: 700, h: 88 }, [0.38, 0.14]);
     },
   };
+
+
+  /* ------------- stories "Indicação atendida" / "Solicitação atendida" (padrão das artes do gabinete) ------------- */
+  /** Foto cobrindo a área inteira, sem cantos (fundo da arte). */
+  function fotoCheia(A, nome, x, y, w, h, rotulo) {
+    elemento(A, nome, { x, y, w, h }, null, (bw, bh) => {
+      foto(A.ctx, A.img[nome], 0, 0, bw, bh, { raio: 0, zoom: 1.1 - 0.1 * fase(A.t, 0, 1), editor: A.editor, rotulo });
+    });
+  }
+  /** Escurece a parte de baixo para o texto e a marca aparecerem sobre a foto. */
+  function sombraBase(A, ini = 0.62) {
+    const { ctx, W, H } = A; const g = ctx.createLinearGradient(0, H * ini, 0, H);
+    g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(0.55, "rgba(0,0,0,.45)"); g.addColorStop(1, "rgba(0,0,0,.88)");
+    ctx.fillStyle = g; ctx.fillRect(0, H * ini, W, H * (1 - ini));
+  }
+  function check(ctx, cx, cy, r) { // bolinha verde com ✓ branco
+    const g = ctx.createLinearGradient(cx, cy - r, cx, cy + r); g.addColorStop(0, "#5CD655"); g.addColorStop(1, COR.verde2);
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, cy, r + r * 0.14, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = r * 0.24; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.moveTo(cx - r * 0.45, cy + r * 0.02); ctx.lineTo(cx - r * 0.12, cy + r * 0.34); ctx.lineTo(cx + r * 0.48, cy - r * 0.32); ctx.stroke();
+  }
+  /** Carimbo: anel verde "pincelado", faixa marinho com o texto em 2 linhas e o ✓. ang em graus. */
+  function carimbo(A, base, linhas, ang) {
+    elemento(A, "selo", base, [0.12, 0.12], (w, h) => {
+      const { ctx } = A; const k = A.t >= 1 ? 1 : fase(A.t, 0.12, 0.14); const esc = 1.5 - 0.5 * k;
+      ctx.save(); ctx.translate(w / 2, h / 2); ctx.scale(esc, esc); ctx.rotate((ang * Math.PI) / 180);
+      const R = Math.min(w, h) * 0.47;
+      // anel com falhas de pincel (sempre igual: semente fixa)
+      let sd = 3; const rnd = () => ((sd = (sd * 9301 + 49297) % 233280) / 233280);
+      ctx.strokeStyle = COR.verde; ctx.lineCap = "round";
+      for (const [r, lw, n] of [[R, R * 0.07, 9], [R * 0.86, R * 0.025, 6]]) {
+        for (let i = 0; i < n; i++) {
+          const a0 = (i / n) * Math.PI * 2 + rnd() * 0.2, a1 = a0 + (Math.PI * 2 / n) * (0.72 + rnd() * 0.25);
+          ctx.lineWidth = lw * (0.7 + rnd() * 0.5); ctx.beginPath(); ctx.arc(0, 0, r, a0, a1); ctx.stroke();
+        }
+      }
+      // faixa
+      fonte(ctx, 800, 100, FT); const larg = Math.max(...linhas.map((l) => ctx.measureText(l).width));
+      const tam = Math.min(R * 0.36, (R * 2.05) / (larg / 100)); fonte(ctx, 800, tam, FT);
+      const fw = Math.max(...linhas.map((l) => ctx.measureText(l).width)) + tam * 1.1, fh = tam * 2.45;
+      ctx.fillStyle = COR.verde; ctx.beginPath(); ctx.roundRect(-fw / 2 - tam * 0.22, -fh / 2 - tam * 0.22, fw + tam * 0.44, fh + tam * 0.44, tam * 0.7); ctx.fill();
+      ctx.fillStyle = COR.marinho2; ctx.beginPath(); ctx.roundRect(-fw / 2, -fh / 2, fw, fh, tam * 0.55); ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = tam * 0.08; ctx.beginPath(); ctx.roundRect(-fw / 2 + tam * 0.16, -fh / 2 + tam * 0.16, fw - tam * 0.32, fh - tam * 0.32, tam * 0.42); ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      linhas.forEach((l, i) => ctx.fillText(l, 0, (i - (linhas.length - 1) / 2) * tam * 1.02 + tam * 0.06));
+      ctx.textAlign = "left";
+      check(ctx, fw / 2 - tam * 0.15, fh / 2 - tam * 0.05, tam * 0.72);
+      ctx.restore();
+      return { w, h };
+    });
+  }
+  /** Linhas de texto em caixas brancas (cada linha na sua caixa), alinhadas à esquerda ou ao centro. */
+  function etiquetasBrancas(A, base, linhas, centro) {
+    elemento(A, "texto", base, null, (w) => {
+      const { ctx } = A; let y = 0; const pad = 18;
+      linhas.filter((l) => l.texto).forEach((l, i) => {
+        const k = A.t >= 1 ? 1 : fase(A.t, 0.28 + i * 0.07, 0.12);
+        let tam = l.tam || 38; fonte(ctx, l.peso, tam, l.fam || FX);
+        const extra = l.ok ? tam * 1.15 : 0;
+        while (ctx.measureText(l.texto).width + extra > w - pad * 2 && tam > 22) { tam -= 1; fonte(ctx, l.peso, tam, l.fam || FX); }
+        const tw = ctx.measureText(l.texto).width + extra + pad * 2, th = tam * 1.5;
+        const x = centro ? (w - tw) / 2 : 0;
+        ctx.save(); ctx.globalAlpha *= k; ctx.translate((1 - k) * (centro ? 0 : -50), (1 - k) * (centro ? 30 : 0));
+        ctx.fillStyle = "#fff"; ctx.fillRect(x, y, tw, th);
+        ctx.fillStyle = "#111"; ctx.textBaseline = "middle"; ctx.fillText(l.texto, x + pad, y + th / 2 + 1);
+        if (l.ok) { // quadradinho verde com ✓ (no lugar do emoji, que nem todo computador desenha)
+          const q = tam * 0.92, qx = x + tw - pad - q, qy = y + (th - q) / 2;
+          ctx.fillStyle = COR.verde; ctx.beginPath(); ctx.roundRect(qx, qy, q, q, q * 0.2); ctx.fill();
+          ctx.strokeStyle = "#fff"; ctx.lineWidth = q * 0.14; ctx.lineCap = "round"; ctx.lineJoin = "round";
+          ctx.beginPath(); ctx.moveTo(qx + q * 0.24, qy + q * 0.52); ctx.lineTo(qx + q * 0.43, qy + q * 0.72); ctx.lineTo(qx + q * 0.78, qy + q * 0.3); ctx.stroke();
+        }
+        ctx.restore();
+        y += th + 6;
+      });
+      return { w, h: Math.max(y, 60) };
+    });
+  }
+  /** Marca do gabinete no padrão das artes: "VEREADOR" numa faixa, nome em 2 linhas e a seta azul/verde. */
+  function marcaNome(A, base, { contorno = false } = {}) {
+    elemento(A, "logo", base, [0.36, 0.14], (w, h) => {
+      const { ctx, gab } = A;
+      const partes = String(gab.nome || "").trim().split(/\s+/).filter(Boolean);
+      const l1 = partes[0] || "", l2 = partes.slice(1).join(" ");
+      const cargo = String(gab.cargo || "Vereador").toUpperCase();
+      const tam = h * 0.36;
+      fonte(ctx, 700, tam, FT); const wn = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width);
+      // faixa do cargo
+      const tc = tam * 0.3; fonte(ctx, 600, tc, FT); if ("letterSpacing" in ctx) ctx.letterSpacing = `${Math.round(tc * 0.32)}px`;
+      const wc = ctx.measureText(cargo).width + tc * 1.6, hc = tc * 1.55;
+      if (contorno) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5; ctx.strokeRect(1, 1, wc, hc); }
+      else { ctx.fillStyle = COR.marinho2; ctx.beginPath(); ctx.roundRect(0, 0, wc, hc, 4); ctx.fill(); }
+      ctx.fillStyle = "#fff"; ctx.textBaseline = "middle"; ctx.fillText(cargo, tc * 0.8, hc / 2 + 1);
+      if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
+      // nome
+      fonte(ctx, 700, tam, FT); ctx.textBaseline = "top"; ctx.fillStyle = "#fff";
+      ctx.fillText(l1, 0, hc + tam * 0.02); if (l2) ctx.fillText(l2, 0, hc + tam * 0.95);
+      // seta (chevron) em degradê ciano → lima
+      const sx = Math.max(wc, wn * 0.9) + tam * 0.25, sy = hc * 0.2, sh = tam * 1.5, sw = sh * 0.62;
+      const g = ctx.createLinearGradient(sx, sy, sx + sw, sy + sh); g.addColorStop(0, COR.ciano); g.addColorStop(1, COR.lima);
+      ctx.fillStyle = g; ctx.beginPath();
+      ctx.moveTo(sx, sy); ctx.lineTo(sx + sw * 0.42, sy); ctx.lineTo(sx + sw, sy + sh / 2); ctx.lineTo(sx + sw * 0.42, sy + sh);
+      ctx.lineTo(sx, sy + sh); ctx.lineTo(sx + sw * 0.58, sy + sh / 2); ctx.closePath(); ctx.fill();
+      return { w: sx + sw, h: hc + tam * (l2 ? 2.05 : 1.1) };
+    });
+  }
+  /** A foto tem fundo transparente (PNG recortado)? Então desenha inteira; senão, em círculo. */
+  const transp = new WeakMap();
+  function temTransparencia(img) {
+    if (!img || !img.naturalWidth) return false;
+    if (transp.has(img)) return transp.get(img);
+    let r = false;
+    try {
+      const c = document.createElement("canvas"); c.width = 24; c.height = 24; const x = c.getContext("2d");
+      x.drawImage(img, 0, 0, 24, 24); const d = x.getImageData(0, 0, 24, 24).data;
+      r = d[3] < 200 || d[(23) * 4 + 3] < 200; // cantos de cima
+    } catch { r = false; }
+    transp.set(img, r); return r;
+  }
+  /** Foto do vereador com o selo "Vereador presente" (só aparece se houver foto escolhida). */
+  function presenca(A, base) {
+    if (!A.img.vereador) return;
+    elemento(A, "vereador", base, [0.42, 0.14], (w, h) => {
+      const { ctx, gab } = A; const img = A.img.vereador;
+      const hf = h * 0.8;
+      if (temTransparencia(img)) {
+        const k = Math.min(w / img.naturalWidth, hf / img.naturalHeight); const iw = img.naturalWidth * k, ih = img.naturalHeight * k;
+        ctx.drawImage(img, (w - iw) / 2, hf - ih, iw, ih);
+      } else {
+        const d = Math.min(w * 0.82, hf * 0.92), x = (w - d) / 2, y = hf - d;
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x + d / 2, y + d / 2, d / 2 + 8, 0, Math.PI * 2); ctx.fill();
+        foto(ctx, img, x, y, d, d, { circulo: true });
+      }
+      const linhas = [String(gab.cargo || "Vereador").toUpperCase(), "PRESENTE"];
+      const tam = h * 0.075; fonte(ctx, 800, tam, FT);
+      const tw = Math.max(...linhas.map((l) => ctx.measureText(l).width)), bw = tw + tam * 1.2 + tam * 1.9, bh = tam * 2.6;
+      const bx = (w - bw) / 2, by = hf - tam * 0.6;
+      ctx.fillStyle = "#fff"; ctx.fillRect(bx, by, bw, bh);
+      ctx.fillStyle = COR.marinho2; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      linhas.forEach((l, i) => ctx.fillText(l, bx + tam * 0.6 + tw / 2, by + bh / 2 + (i - 0.5) * tam * 1.05));
+      ctx.textAlign = "left";
+      check(ctx, bx + bw - tam * 0.95, by + bh / 2, tam * 0.95);
+      return { w, h: by + bh };
+    });
+  }
+
+  function indicacao_atendida(A) {
+    const c = A.c; const { W, H } = A; const st = story(A);
+    fotoCheia(A, "foto", 0, 0, W, H, "Foto");
+    sombraBase(A, st ? 0.6 : 0.5);
+    carimbo(A, { x: W - (st ? 470 : 430), y: st ? 30 : 20, w: st ? 450 : 410, h: st ? 400 : 360 }, ["INDICAÇÃO", "ATENDIDA"], 15);
+    etiquetasBrancas(A, { x: 60, y: H - (st ? 450 : 420), w: W - 120, h: 200 }, [
+      { texto: c.rua, peso: 700, fam: FT, tam: 38 },
+      { texto: c.bairro ? `Bairro: ${String(c.bairro).replace(/^bairro:?\s*/i, "")}` : "", peso: 700, fam: FT, tam: 38 },
+      { texto: c.servico, peso: 400, fam: FX, tam: 38 },
+    ], true);
+    marcaNome(A, { x: W / 2 - 150, y: H - (st ? 230 : 210), w: 320, h: 160 });
+  }
+  function solicitacao_atendida(A) {
+    const c = A.c; const { W, H } = A; const st = story(A);
+    if (A.img.foto2) { fotoCheia(A, "foto", 0, 0, W, Math.round(H / 2)); fotoCheia(A, "foto2", 0, Math.round(H / 2), W, H - Math.round(H / 2)); }
+    else fotoCheia(A, "foto", 0, 0, W, H, "Foto");
+    sombraBase(A, st ? 0.66 : 0.55);
+    carimbo(A, { x: st ? 30 : 20, y: st ? 30 : 20, w: st ? 520 : 460, h: st ? 400 : 360 }, ["SOLICITAÇÃO", "ATENDIDA"], -8);
+    const temPres = !!A.img.vereador;
+    etiquetasBrancas(A, { x: st ? 92 : 60, y: H - (st ? 470 : 440), w: temPres ? 520 : W - 160, h: 200 }, [
+      { texto: c.rua, peso: "italic 400", fam: FX, tam: 38 },
+      { texto: c.bairro ? `Bairro: ${String(c.bairro).replace(/^bairro:?\s*/i, "")}` : "", peso: "italic 700", fam: FX, tam: 38 },
+      { texto: c.servico, peso: "italic 700", fam: FX, tam: 38, ok: true },
+    ], false);
+    marcaNome(A, { x: st ? 120 : 70, y: H - (st ? 250 : 220), w: 320, h: 160 }, { contorno: true });
+    presenca(A, { x: W - (st ? 400 : 370), y: H - (st ? 520 : 470), w: st ? 380 : 350, h: st ? 470 : 430 });
+  }
+
+  MODELOS.indicacao_atendida = indicacao_atendida;
+  MODELOS.solicitacao_atendida = solicitacao_atendida;
 
   /** Lâmina interna do carrossel (2 em diante). */
   function lamina(A, s) {

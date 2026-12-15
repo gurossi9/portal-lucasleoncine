@@ -82,7 +82,20 @@ test("arte a partir de demanda: só resolvida; leva assunto, rua e bairro e as f
   assert.throws(() => P.daDemanda(ins("em_analise"), titular), (e) => e.status === 422);
   const id = ins("resolvido");
   db.prepare("INSERT INTO demanda_fotos (demanda_id, arquivo, momento) VALUES (?, 'x/a.jpg', 'antes'), (?, 'x/b.jpg', 'depois')").run(id, id);
-  const p = P.daDemanda(id, titular);
+  const auto = P.daDemanda(id, titular);
+  assert.equal(auto.modelo, "solicitacao_atendida", "padrão sem Indicação: solicitação atendida");
+  assert.equal(auto.formato, "story");
+  assert.deepEqual(auto.dados.campos, { rua: "Rua das Flores", bairro: "Jardim América", servico: auto.dados.campos.servico });
+  assert.ok(auto.dados.imagens.foto.src && auto.dados.imagens.foto2.src);
+  assert.equal(auto.dados.imagens.vereador.src, "/assets/vereador.jpg");
+  assert.doesNotMatch(JSON.stringify(auto), /José|Sigiloso|77776666|123/);
+  const doc = db.prepare("INSERT INTO documentos (tipo, ano, assunto) VALUES ('indicacao', 2026, 'x')").run().lastInsertRowid;
+  db.prepare("INSERT INTO documento_demandas (documento_id, demanda_id) VALUES (?, ?)").run(doc, id);
+  assert.equal(P.daDemanda(id, titular).modelo, "indicacao_atendida", "virou Indicação: indicação atendida");
+  const leg = P.legendaAutomatica("solicitacao_atendida", { rua: "Av. Rafael Vitta", bairro: "Vila Jones", servico: "Roçagem" });
+  assert.match(leg.legenda, /^Solicitação atendida: roçagem na Av\. Rafael Vitta, Vila Jones\./);
+  assert.ok(leg.hashtags.includes("#vilajones"));
+  const p = P.daDemanda(id, titular, "antes_depois");
   assert.equal(p.modelo, "antes_depois");
   assert.match(p.dados.imagens.antes.src, new RegExp(`^/api/painel/demandas/${id}/fotos/\\d+$`));
   assert.ok(p.dados.imagens.depois.src);
@@ -141,7 +154,7 @@ test("rotas: permissões, fotos da arte, exclusão apaga arquivos, demonstraçã
   r = await req(titular, "GET", "/api/painel/posts");
   const lista = await r.json();
   assert.ok(!lista.posts.some((x) => x.titulo === "Exemplo"));
-  assert.equal(lista.modelos.length, 8);
+  assert.equal(lista.modelos.length, 10);
 });
 
 test("vídeo: WebM → MP4 pelo ffmpeg quando existe; recusa o que não é WebM", { skip: spawnSync("ffmpeg", ["-version"]).status !== 0 && "sem ffmpeg" }, async () => {

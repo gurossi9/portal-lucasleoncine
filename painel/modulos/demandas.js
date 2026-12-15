@@ -527,7 +527,20 @@
     $("#f-zap")?.addEventListener("click", seguro(() => avisarWhatsapp(d, cat, recarregar)));
     $("#f-resumir")?.addEventListener("click", () => Painel.perguntarAssistente?.(`Resuma a demanda ${d.protocolo}`));
     $("#f-arte")?.addEventListener("click", async () => {
-      try { const a = await Painel.post("/api/painel/posts/da-demanda", { demanda: d.id }); location.hash = "#/posts/" + a.id; }
+      const r = await Painel.dialogo({
+        titulo: "Criar arte da entrega",
+        html: `<fieldset class="ps-modelos"><legend>Modelo</legend>
+            <label class="ps-modelo"><input type="radio" name="modelo" value="" checked><span>Automático (Indicação atendida se a demanda virou Indicação; senão Solicitação atendida)</span></label>
+            <label class="ps-modelo"><input type="radio" name="modelo" value="indicacao_atendida"><span>Story: Indicação atendida</span></label>
+            <label class="ps-modelo"><input type="radio" name="modelo" value="solicitacao_atendida"><span>Story: Solicitação atendida</span></label>
+            <label class="ps-modelo"><input type="radio" name="modelo" value="antes_depois"><span>Feed: Antes e depois</span></label>
+            <label class="ps-modelo"><input type="radio" name="modelo" value="acao"><span>Feed: Ação / entrega</span></label></fieldset>
+          <p class="dica">Vai só o serviço, a rua (sem número) e o bairro, nunca o nome de quem pediu.</p>`,
+        botoes: [{ valor: "cancelar", texto: "Cancelar", classe: "btn--sec", submit: false }, { valor: "ok", texto: "Criar" }],
+      });
+      if (r.valor !== "ok") return;
+      const modelo = new FormData(r.form).get("modelo") || undefined;
+      try { const a = await Painel.post("/api/painel/posts/da-demanda", { demanda: d.id, modelo }); location.hash = "#/posts/" + a.id; }
       catch (e) { Painel.toast(e.message); }
     });
     $("#f-sugerir")?.addEventListener("click", () => Painel.perguntarAssistente?.(`Sugira uma resposta ao cidadão para a demanda ${d.protocolo}`));

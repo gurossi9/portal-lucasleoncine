@@ -432,3 +432,11 @@ Regras e mapa do código: `CLAUDE.md`.
 ## Possíveis próximos passos (se o gabinete quiser)
 - Mapa de calor das demandas por coordenada no painel.
 - Envio da Indicação direto para o sistema legislativo da Câmara, se houver API.
+
+
+### 15/12/2026 — Stories "Indicação atendida" e "Solicitação atendida"
+Dois modelos novos em Posts (story 9:16, também em feed) a partir das artes enviadas pelo gabinete: foto cheia (ou duas fotos na solicitação),
+carimbo verde/marinho, rua/bairro/serviço em caixas brancas, marca "Vereador Lucas Leoncine" com seta e, na solicitação, o selo "Vereador presente"
+(foto do site por padrão; pode trocar ou tirar). Tudo arrastável. "Criar arte" na demanda resolvida pergunta o modelo; no automático usa
+Indicação atendida quando a demanda está ligada a uma Indicação. Pendente conhecido: teste da fase 6 ("esperando resposta há 20 dias") falha
+por depender da data, já falhava antes desta mudança.

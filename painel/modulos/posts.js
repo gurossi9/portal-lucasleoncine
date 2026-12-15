@@ -5,14 +5,18 @@
   "use strict";
   const { $, esc, fmt, dataBR, api, post, toast, debounce } = Painel;
   const URL_P = "/api/painel/posts";
-  const SLOTS = { acao: ["foto"], projeto: ["foto"], evento: ["foto"], aniversario: ["foto"], antes_depois: ["antes", "depois"], agenda: [], recado: [], numero: [] };
-  const NOME_SLOT = { foto: "Foto", antes: "Foto de antes", depois: "Foto de depois" };
-  const NOME_EL = { foto: "Foto", antes: "Foto de antes", depois: "Foto de depois", texto: "Texto", logo: "Marca do gabinete" };
+  const SLOTS = { acao: ["foto"], projeto: ["foto"], evento: ["foto"], aniversario: ["foto"], antes_depois: ["antes", "depois"], agenda: [], recado: [], numero: [],
+    indicacao_atendida: ["foto"], solicitacao_atendida: ["foto", "foto2", "vereador"] };
+  const OPCIONAL = { foto2: "opcional: divide a arte em duas fotos", vereador: "opcional: selo “Vereador presente”" };
+  const NOME_SLOT = { foto: "Foto", foto2: "Segunda foto (embaixo)", vereador: "Foto do vereador", antes: "Foto de antes", depois: "Foto de depois" };
+  const NOME_EL = { foto: "Foto", foto2: "Segunda foto", vereador: "Vereador presente", selo: "Carimbo “atendida”", antes: "Foto de antes", depois: "Foto de depois", texto: "Texto", logo: "Marca do gabinete" };
   const CAMPO = {
     titulo: { rotulo: "Título", max: 120 }, texto: { rotulo: "Texto", max: 400, area: true }, local: { rotulo: "Local (rua e bairro)", max: 120 },
     data: { rotulo: "Data", max: 60, dica: "Ex.: 15/12 ou Segunda, 15 de dezembro" }, hora: { rotulo: "Horário", max: 40 },
     itens: { rotulo: "Compromissos (um por linha)", max: 800, area: true, dica: "Ex.: 9h — Visita à UBS do Jardim América" },
     numero: { rotulo: "Número", max: 40 }, situacao: { rotulo: "Situação", max: 80 }, nome: { rotulo: "Primeiro nome", max: 60 },
+    rua: { rotulo: "Rua / avenida", max: 60, dica: "Ex.: Av. Rafael Vitta (sem número de casa)" }, bairro: { rotulo: "Bairro", max: 50, dica: "Sai como “Bairro: Vila Jones”" },
+    servico: { rotulo: "Serviço feito", max: 50, dica: "Ex.: Roçagem · Manutenção em vazamento" },
   };
   const ROTULO_MODELO = { projeto: { numero: "Número do projeto (ex.: PL 45/2026)" }, numero: { numero: "Número em destaque (ex.: 1.234 ou 87%)", titulo: "O que o número mede" } };
   const SELO_STATUS = { rascunho: "selo--atencao", pronto: "selo--acao-executada", publicado: "selo--acao-executada" };
@@ -41,7 +45,7 @@
     const slide = indice > 0 ? (d.slides || [])[indice - 1] || {} : null;
     const fonte = slide ? slide.imagens || {} : d.imagens || {};
     const imgs = {};
-    for (const k of ["foto", "antes", "depois"]) imgs[k] = await carregarImg(fonte[k]?.src);
+    for (const k of ["foto", "foto2", "vereador", "antes", "depois"]) imgs[k] = await carregarImg(fonte[k]?.src);
     const total = p.formato === "carrossel" ? 1 + (d.slides || []).length : 0;
     const caixas = PostsArte.desenhar(canvas.getContext("2d"), { modelo: p.modelo, formato: p.formato, campos: d.campos || {}, imagens: imgs,
       elementos: slide ? slide.elementos || {} : d.elementos || {}, gabinete: info?.gabinete || {}, t, editor, selecionado, indice, total, slide });
@@ -131,7 +135,7 @@
 
   async function novaArte() {
     const i = await carregarInfo();
-    const { valor, form } = await Painel.dialogo({
+    const aberto = Painel.dialogo({
       titulo: "Nova arte",
       html: `<fieldset class="ps-modelos"><legend>Modelo</legend>${i.modelos.filter((m) => m.id !== "aniversario").map((m, n) => `
           <label class="ps-modelo"><input type="radio" name="modelo" value="${m.id}" ${n === 0 ? "checked" : ""}><span>${esc(m.nome)}</span></label>`).join("")}
@@ -140,11 +144,18 @@
           <label class="ps-modelo"><input type="radio" name="formato" value="${id}" ${k === 0 ? "checked" : ""}><span>${esc(n)}</span></label>`).join("")}</fieldset>`,
       botoes: [{ valor: "cancelar", texto: "Cancelar", classe: "btn--sec", submit: false }, { valor: "ok", texto: "Criar" }],
     });
+    // os stories de "atendida" já escolhem o formato story
+    document.querySelectorAll('input[name="modelo"]').forEach((r) => r.addEventListener("change", () => {
+      const f = i.modelos.find((m) => m.id === r.value)?.formato;
+      const alvo = f && document.querySelector(`input[name="formato"][value="${f}"]`); if (alvo) alvo.checked = true;
+    }));
+    const { valor, form } = await aberto;
     if (valor !== "ok") return;
     try {
       const fd = new FormData(form);
       const modelo = fd.get("modelo"), formato = fd.get("formato");
-      const p = await post(URL_P, { modelo, formato, dados: { campos: {}, slides: formato === "carrossel" ? [{ titulo: "", texto: "" }] : [] } });
+      const imagens = (SLOTS[modelo] || []).includes("vereador") && i.foto_vereador ? { vereador: { src: i.foto_vereador } } : {};
+      const p = await post(URL_P, { modelo, formato, dados: { campos: {}, imagens, slides: formato === "carrossel" ? [{ titulo: "", texto: "" }] : [] } });
       location.hash = "#/posts/" + p.id;
     } catch (e) { toast(e.message); }
   }
@@ -266,7 +277,7 @@
       $("#ps-campos").querySelectorAll("[data-campo]").forEach((e) => { e.disabled = !podeEditar; e.addEventListener("input", () => {
         const k = e.dataset.campo;
         // o nome interno acompanha o título enquanto for o nome do modelo ou o título anterior
-        if (!s && (k === "titulo" || (k === "nome" && p.modelo === "aniversario"))) {
+        if (!s && (k === "titulo" || (k === "nome" && p.modelo === "aniversario") || (k === "servico" && !lista.includes("titulo")))) {
           const padrao = info.modelos.find((m) => m.id === p.modelo)?.nome;
           if (p.titulo === padrao || p.titulo === (fonte[k] || "")) { p.titulo = e.value.slice(0, 120) || padrao; $("#ps-titulo").value = p.titulo; $("#ps-migalha").textContent = p.titulo; }
         }
@@ -280,10 +291,10 @@
       const p = est.p; const slots = slotsAtuais();
       $("#ps-fotos-secao").hidden = !slots.length;
       if (!slots.length) return;
-      const opcoes = [...p.imagens.map((i, n) => ({ src: i.src, nome: `Foto enviada ${n + 1}` })),
+      const opcoes = [...(info.foto_vereador ? [{ src: info.foto_vereador, nome: "Foto do vereador (site)" }] : []), ...p.imagens.map((i, n) => ({ src: i.src, nome: `Foto enviada ${n + 1}` })),
         ...(p.fotos_demanda || []).map((f, n) => ({ src: f.src, nome: `Demanda: ${f.momento === "depois" ? "depois" : "antes"} ${n + 1}` }))];
       const im = imagensAtuais();
-      $("#ps-fotos").innerHTML = slots.map((sl) => `<label class="ps-slot"><span>${esc(NOME_SLOT[sl])}${["projeto", "evento", "aniversario"].includes(p.modelo) && est.slide === 0 ? " (opcional)" : ""}</span>
+      $("#ps-fotos").innerHTML = slots.map((sl) => `<label class="ps-slot"><span>${esc(NOME_SLOT[sl])}${["projeto", "evento", "aniversario"].includes(p.modelo) && est.slide === 0 ? " (opcional)" : OPCIONAL[sl] && est.slide === 0 ? ` (${esc(OPCIONAL[sl])})` : ""}</span>
           <select data-slot="${sl}" ${podeEditar ? "" : "disabled"}><option value="">Sem foto</option>${opcoes.map((o) => `<option value="${esc(o.src)}" ${im[sl]?.src === o.src ? "selected" : ""}>${esc(o.nome)}</option>`).join("")}</select></label>`).join("") +
         (podeEditar ? `<label class="btn btn--sec ps-enviar">Enviar foto<input type="file" id="ps-arquivo" accept="image/jpeg,image/png,image/webp" hidden></label>
           <p class="dica">Use fotos do gabinete ou com autorização de quem aparece nelas.</p>` : "");
@@ -297,7 +308,7 @@
         try {
           const r = await Painel.enviar(`${URL_P}/${p.id}/imagens`, fd);
           p.imagens.push(r);
-          const vazio = slots.find((sl) => !im[sl]) || slots[0];
+          const vazio = slots.find((sl) => sl !== "vereador" && !im[sl]) || slots[0];
           im[vazio] = { src: r.src };
           alterou(); montarFotos(); desenhar();
           toast("Foto enviada.");
@@ -368,7 +379,7 @@
     }
 
     /* ---------- seleção e arraste ---------- */
-    const ORDEM_HIT = ["logo", "texto", "depois", "antes", "foto"];
+    const ORDEM_HIT = ["selo", "vereador", "logo", "texto", "depois", "antes", "foto2", "foto"];
     function seletor() {
       $("#ps-sel").textContent = est.sel ? NOME_EL[est.sel] : "nenhum";
       const r = $("#ps-escala"); r.disabled = !est.sel || !podeEditar;
